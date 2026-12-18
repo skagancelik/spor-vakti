@@ -406,9 +406,18 @@ final class MusicPlayer: NSObject, AVAudioPlayerDelegate {
 
     var isPlaying: Bool { playing }
 
+    /// Kullanıcı "Müziği kapat" dedi: kendi müziğiyle çakışmasın diye susar, "Müziği aç" ile kaldığı yerden sürer.
+    private(set) var muted = false
+
+    func toggleMute() {
+        guard playing else { return }
+        muted.toggle()
+        if muted { player?.pause() } else if let p = player { p.play() } else { playNext() }
+    }
+
     /// Sıradaki parçaya geç
     func skip() {
-        guard playing else { return }
+        guard playing, !muted else { return }
         player?.stop()
         playNext()
     }
@@ -515,6 +524,12 @@ final class ActionButton: NSButton {
     required init?(coder: NSCoder) { fatalError() }
     @objc func fire() { handler?() }
 
+    /// Biçimi koruyarak yalnızca yazıyı değiştirir
+    func setTitle(_ t: String) {
+        let attrs = attributedTitle.length > 0 ? attributedTitle.attributes(at: 0, effectiveRange: nil) : [:]
+        attributedTitle = NSAttributedString(string: t, attributes: attrs)
+    }
+
     func setActive(_ on: Bool) {
         isEnabled = on
         alphaValue = on ? 1 : 0.3
@@ -610,6 +625,9 @@ final class Controller {
     var start = Date()
     let triggeredAt = Date()
     let music = MusicPlayer()
+    /// Seans ekranlarındaki (ve küçük sayaçtaki) müzik düğmeleri
+    var muteButtons: [ActionButton] = []
+    var skipButtons: [ActionButton] = []
 
     // MARK: Pencereler
 
@@ -659,7 +677,7 @@ final class Controller {
     func render(_ build: (Canvas, Int) -> Void) {
         contents.forEach { $0.removeFromSuperview() }
         contents = []; clocks = []; fills = []; barW = []; confirmHints = []; passButtons = []
-        moveNames = []; moveHows = []; moveNexts = []
+        moveNames = []; moveHows = []; moveNexts = []; muteButtons = []; skipButtons = []
         for (i, root) in roots.enumerated() {
             let c = NSView(frame: root.bounds)
             c.alphaValue = 0
@@ -683,6 +701,7 @@ final class Controller {
         case .confirm: if esc { showPrompt(first: false) }
         case .workout: if esc { finishWorkout(early: true) } else if code == 46 { minimize() }  // M
                        else if code == 45 { music.skip() }  // N
+                       else if code == 40 { toggleMusic() }  // K
         case .summary: quit()
         case .notice:  if enter { quit() }
         }
@@ -940,9 +959,9 @@ final class Controller {
                                          cv.row(cy - 100 * s, 34 * s)))
             }
 
-            // Düğmeler: Küçült · (Sonraki parça) · Erken bitir
-            let ew = 230 * s, eh = 52 * s, gap = 16 * s
-            let count = CGFloat(withMusic ? 3 : 2)
+            // Düğmeler: Küçült · (Sonraki parça · Müziği kapat) · Erken bitir
+            let ew = (withMusic ? 210 : 230) * s, eh = 52 * s, gap = 16 * s
+            let count = CGFloat(withMusic ? 4 : 2)
             let x0 = (cv.w - (ew * count + gap * (count - 1))) / 2
             let by = cy - (showMoves ? 250 : 190) * s
             var x = x0
@@ -956,6 +975,13 @@ final class Controller {
                                         frame: NSRect(x: x, y: by, width: ew, height: eh), fontSize: 17 * s)
                 skip.handler = { [weak self] in self?.music.skip() }
                 cv.view.addSubview(skip)
+                self.skipButtons.append(skip)
+                x += ew + gap
+                let mute = ActionButton(T("Müziği kapat", "Mute music"), primary: false,
+                                        frame: NSRect(x: x, y: by, width: ew, height: eh), fontSize: 17 * s)
+                mute.handler = { [weak self] in self?.toggleMusic() }
+                cv.view.addSubview(mute)
+                self.muteButtons.append(mute)
                 x += ew + gap
             }
             let early = ActionButton(T("Erken bitir", "End early"), primary: false,
@@ -963,13 +989,14 @@ final class Controller {
             early.handler = { [weak self] in self?.finishWorkout(early: true) }
             cv.view.addSubview(early)
 
-            cv.view.addSubview(label(T("M  küçült", "M  shrink") + (withMusic ? T("        N  sonraki parça", "        N  next track") : "") + T("        Esc  erken bitir", "        Esc  end early"),
+            cv.view.addSubview(label(T("M  küçült", "M  shrink") + (withMusic ? T("        N  sonraki parça        K  müziği kapat/aç", "        N  next track        K  mute/unmute") : "") + T("        Esc  erken bitir", "        Esc  end early"),
                                      13 * s, .regular, C_FAINT, cv.row(58, 22), tracking: 1.2))
             self.clocks.append(clock); self.fills.append(fill); self.barW.append(bw)
         }
 
         start = Date()
         if settings.music { music.start() }
+        refreshMusicButtons()
         tick()
         let t = Timer(timeInterval: 0.1, repeats: true) { [weak self] _ in self?.tick() }
         RunLoop.main.add(t, forMode: .common)
@@ -1019,11 +1046,24 @@ final class Controller {
                                 : T("SON HAREKET", "LAST MOVE"))
     }
 
+    /// Uygulamanın müziğini sustur / yeniden aç (kullanıcı kendi müziğini dinliyorsa)
+    func toggleMusic() {
+        music.toggleMute()
+        refreshMusicButtons()
+    }
+
+    func refreshMusicButtons() {
+        let m = music.muted
+        muteButtons.forEach { $0.setTitle(m ? T("Müziği aç", "Unmute music") : T("Müziği kapat", "Mute music")) }
+        skipButtons.forEach { $0.setActive(!m) }
+    }
+
     // MARK: 2b) Küçültülmüş seans — sayaç sürer, bilgisayar kullanılabilir
 
     func minimize() {
         guard phase == .workout, mini == nil else { return }
-        let w: CGFloat = 250, h: CGFloat = 112, m: CGFloat = 20
+        let withMusic = music.isPlaying
+        let w: CGFloat = withMusic ? 340 : 250, h: CGFloat = 112, m: CGFloat = 20
         let vf = (NSScreen.main ?? NSScreen.screens[0]).visibleFrame
         let panel = NSPanel(contentRect: NSRect(x: vf.maxX - w - m, y: vf.maxY - h - m, width: w, height: h),
                             styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
@@ -1049,14 +1089,23 @@ final class Controller {
         root.addSubview(label(T("SPOR", "EXERCISE"), 10, .semibold, C_FAINT, NSRect(x: 0, y: h - 26, width: w, height: 16), tracking: 2.5))
         let clock = label("00:00", 34, .medium, C_ACCENT, NSRect(x: 0, y: 44, width: w, height: 42), mono: true)
         root.addSubview(clock)
-        let bw: CGFloat = 105, bh: CGFloat = 28, gap: CGFloat = 10
-        let x0 = (w - (bw * 2 + gap)) / 2
+        let bw: CGFloat = 98, bh: CGFloat = 28, gap: CGFloat = 10
+        let n: CGFloat = withMusic ? 3 : 2
+        let x0 = (w - (bw * n + gap * (n - 1))) / 2
         let big = ActionButton(T("Büyüt", "Expand"), primary: false, frame: NSRect(x: x0, y: 12, width: bw, height: bh), fontSize: 13)
         big.handler = { [weak self] in self?.expand() }
         let end = ActionButton(T("Erken bitir", "End early"), primary: false,
                                frame: NSRect(x: x0 + bw + gap, y: 12, width: bw, height: bh), fontSize: 13)
         end.handler = { [weak self] in self?.finishWorkout(early: true) }
         root.addSubview(big); root.addSubview(end)
+        if withMusic {
+            end.frame.origin.x = x0 + 2 * (bw + gap)
+            let mute = ActionButton(" ", primary: false, frame: NSRect(x: x0 + bw + gap, y: 12, width: bw, height: bh), fontSize: 13)
+            mute.handler = { [weak self] in self?.toggleMusic() }
+            root.addSubview(mute)
+            muteButtons.append(mute)
+            refreshMusicButtons()
+        }
 
         mini = panel; miniClock = clock
         tick()
@@ -1070,6 +1119,7 @@ final class Controller {
         guard let panel = mini else { return }
         panel.orderOut(nil)
         mini = nil; miniClock = nil
+        muteButtons.removeAll { $0.window === panel }
         for (i, win) in windows.enumerated() {
             if i == 0 { win.makeKeyAndOrderFront(nil) } else { win.orderFrontRegardless() }
         }
