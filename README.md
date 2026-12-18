@@ -35,7 +35,7 @@ Sana ne yapacağını söylemez. Ama sana sorar: **gerçekten yapıyor musun, yo
 | ![Soru](docs/1-spor-vakti.png) | **Belirlediğin saatlerde ve aralıkla (varsayılan 07:00–23:00, saat başı):** Tam ekran "Spor vakti." Bugünkü durumun altta: seans, dakika, pas. Sağ üstteki **Ayarlar** (ya da `A`) ile saatleri, aralığı, süreyi ve müziği oradan değiştirebilirsin; yeni süre hemen geçerli olur. |
 | | **Şimdi olmuyorsa:** **5 dk ertele** (ya da `E`). Pas sayılmaz; uyarı 5 dk sonra gelir ve o günün düzeni de 5 dk kayar (14:00 ertelendiyse 14:05, sonraki 15:05). Her erteleme 5 dk daha kaydırır; ertesi gün saat başına döner. |
 | ![Emin misin](docs/2-emin-misin.png) | **Pas geçmek istersen:** "Bugün 2. pas olacak. Bugün toplam 20 dakika spordan mahrum kalacaksın." Kutuya **evet** yazınca **Pas geç** düğmesi açılır. **Spora başla** her zaman orada. |
-| ![Seans](docs/3-seans.png) | **Başlıyorum dersen:** Geri sayım başlar (varsayılan 10 dk), **spor müziği çalmaya başlar** ve ekranda dakikada bir yeni **hareket önerisi** belirir (sıradaki de yazar). **Sonraki parça** (ya da `N`) ile şarkı değiştirirsin; süre bitince müzik yavaşça susar. Erken bitirirsen eksik kalan dakikalar da sayılır. **Küçült · müzik aç** (ya da `M`) ile ekran köşede küçük bir sayaca dönüşür: müzik açabilir, bilgisayarı kullanabilirsin; seans sürer, pas sayılmaz. Süre bitince tam ekran geri gelir. |
+| ![Seans](docs/3-seans.png) | **Başlıyorum dersen:** Geri sayım başlar (varsayılan 10 dk), **spor müziği çalmaya başlar** ve ekranda dakikada bir yeni **hareket önerisi** belirir (sıradaki de yazar). **Sonraki parça** (ya da `N`) ile şarkı değiştirirsin; kendi müziğini dinliyorsan **Müziği kapat** (ya da `K`) uygulamanın müziğini susturur, **Müziği aç** ile geri gelir; süre bitince müzik yavaşça susar. Erken bitirirsen eksik kalan dakikalar da sayılır. **Küçült · müzik aç** (ya da `M`) ile ekran köşede küçük bir sayaca dönüşür: müzik açabilir, bilgisayarı kullanabilirsin; seans sürer, pas sayılmaz. Süre bitince tam ekran geri gelir. |
 | ![Tamamlandı](docs/4-tamamlandi.png) | **Bitince:** Bugün kaçıncı seans olduğu ve toplam spor süresi. |
 | ![Uyku hazırlığı](docs/5-uyku-hazirlik.png) | **23:30:** "Uyumak için hazırlıklarını yap." (Uyku uyarıları ayarlardan kapatılabilir.) |
 | ![Uyku vakti](docs/6-uyku-vakti.png) | **23:59:** "Uyku vakti." Gece uyarıları yalnızca **Tamam** ile kapanır. |
@@ -119,6 +119,7 @@ Repodaki [`muzik/`](muzik) klasöründe spor için hazırlanmış **10 enstrüma
 - Spora başlayınca parçalar **karışık sırayla** çalar; her seans farklı bir parçayla açılır.
 - Süre bitince ya da **Erken bitir** dersen ses yavaşça kısılır ve durur.
 - Beğenmediğin parçayı **Sonraki parça** düğmesiyle (ya da `N`) geç.
+- Kendi müziğinle çakışırsa **Müziği kapat** (ya da `K`) ile uygulamanın müziğini sustur; küçük sayaçta da bu düğme var.
 - Ses seviyesini ayarlardan seç.
 - **Küçült** ile ekranı köşeye aldığında da müzik çalmaya devam eder.
 - **Kendi müziğini eklemek istersen:** ayar ekranındaki **Müzik klasörünü aç** düğmesi hazır parçaların durduğu klasörü (`~/Applications/SporVakti/muzik`) açar. Oraya mp3 ya da m4a at; parçaların hazır listeye karışır. Güncellemede (`kur.command`) eklediklerin silinmez.
@@ -161,7 +162,7 @@ It doesn't tell you what to do. It asks: **are you actually doing it, or skippin
 - **On your schedule (default: every hour, 07:00–23:00):** a full-screen "Spor vakti." prompt with today's tally (sessions, minutes, skips). The **Ayarlar** (Settings) button in the top-right corner (or `A`) opens the settings right there (hours, interval, length, music); a new session length applies immediately.
 - **Not now?** **5 dk ertele** (or `E`) snoozes 5 minutes without counting as a skip, and shifts the rest of the day's schedule by 5 minutes too (snooze 14:00 → 14:05, next one at 15:05). Each snooze adds another 5; the next day starts on the hour again.
 - **Skip?** A confirmation screen shows the cost ("This will be skip #2 today, 20 minutes missed"). Typing **evet** ("yes") unlocks the **Pas geç** (Skip) button; **Spora başla** (Start) is always there. Your choice is recorded explicitly.
-- **Start?** A countdown (10 minutes by default), **the workout music kicks in**, and a new **move suggestion** appears every minute (with the next one shown). **Sonraki parça** (Next track, or `N`) skips a song; the music fades out when time is up. Ending early still counts the missing minutes. **Küçült · müzik aç** (or `M`) shrinks it to a small corner timer so you can put on music or use the computer; the session keeps running and is not a skip. It returns to full screen when time is up.
+- **Start?** A countdown (10 minutes by default), **the workout music kicks in**, and a new **move suggestion** appears every minute (with the next one shown). **Sonraki parça** (Next track, or `N`) skips a song; listening to your own music? **Müziği kapat** (Mute music, or `K`) silences the app's music and **Müziği aç** brings it back; the music fades out when time is up. Ending early still counts the missing minutes. **Küçült · müzik aç** (or `M`) shrinks it to a small corner timer so you can put on music or use the computer; the session keeps running and is not a skip. It returns to full screen when time is up.
 - **Done:** today's session count and total exercise time.
 - **23:30:** "Get ready for bed." **23:59:** "Bedtime." Night notices close only with **Tamam** (OK), and can be turned off in settings.
 
@@ -233,6 +234,7 @@ The repo's [`muzik/`](muzik) folder holds **10 instrumental workout tracks**. `k
 - Tracks play **shuffled** during the session, so each one opens with a different track.
 - When time is up, or you end early, the music fades out and stops.
 - Skip a track with **Sonraki parça** (Next track) or `N`.
+- Clashes with your own music? **Müziği kapat** (Mute music) or `K` silences the app's music; the small corner timer has the same button.
 - Set the volume in settings.
 - It keeps playing when you shrink the session to the corner timer.
 - **Want your own tracks?** **Müzik klasörünü aç** (Open music folder) in settings opens the folder holding the built-in tracks (`~/Applications/SporVakti/muzik`). Drop mp3 or m4a files there and they join the shuffle. Updates (`kur.command`) keep the files you added.
