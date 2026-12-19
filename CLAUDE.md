@@ -4,14 +4,11 @@ Masa başında çalışanlara gün içinde kısa spor/hareket molası hatırlata
 Tek Swift dosyası (`src/main.swift`, AppKit), launchd ile 5 dakikada bir çalışan `scripts/run.sh` ve `.command` betikleri.
 Kullanıcıyla Türkçe konuş.
 
-## Nerede çalışıyorsun? (önce `uname` bak)
-Kullanıcı projeye çoğunlukla Claude Code'un bulut oturumlarından devam eder.
-- **Bulut / Linux:** AppKit derlenmez, uygulama kurulamaz, ekran görülemez; aşağıdaki "Doğrulama" ve "Bir özellik bitince"
-  adımlarındaki macOS'a özgü kısımlar (swiftc, kur.command, screencapture, preflight yolu) burada yok.
-  Yapılacak iş: kodu dikkatle değiştir, varsa `bash -n scripts/run.sh` ve `scripts/run.sh --kuru` ile kabuk mantığını dene,
-  dalı push et, PR aç. PR açıklamasına ve son mesaja "derlenmedi; Mac'te `git pull && ./kur.command` ile kur, `deneme.command` ile dene" yaz.
-  Derlenmemiş kodu main'e merge etme; kullanıcı Mac'te deneyip onaylasın.
-- **Kullanıcının Mac'i (Darwin):** aşağıdaki adımların hepsi geçerli.
+## Nerede çalışıyorsun? (emin değilsen `uname` bak)
+Kullanıcı geliştirmeyi Claude Mac uygulamasından yapar; oturum kullanıcının Mac'inde çalışır ve aşağıdaki adımların hepsi geçerlidir.
+- **İstisna, Mac olmayan bir ortam (ör. Linux bulut):** AppKit derlenmez, uygulama kurulamaz, ekran görülemez.
+  Orada kodu değiştir, `bash -n scripts/run.sh` ile kabuğu dene, dalı push et, PR aç; derlenmemiş kodu main'e merge etme,
+  kullanıcıya Mac'te `git pull && ./kur.command` ile kurup `deneme.command` ile denemesini söyle.
 
 ## Yapı
 - `src/main.swift` — her şey burada; bölümler `// MARK: -` ile ayrılır (Ayarlar, Kayıt defteri, Müzik, Hareket önerileri, Akış: soru → seans → özet, Ayar ekranı, Haftalık rapor, Menü çubuğu).
