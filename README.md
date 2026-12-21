@@ -10,56 +10,56 @@
 
 ## Türkçe
 
-Bilgisayar başında saatler geçiyor. **Spor Vakti**, belirlediğin aralıkla (varsayılan: her saat başı) ekranı kaplar ve tek bir şey söyler: *Spor vakti.*
+Bilgisayar başında saatler geçiyor. **Spor Vakti**, belirlediğin aralıkla (varsayılan: her saat başı) ekranı kaplar ve tek bir şey söyler: *Hareket vakti.*
 
-Sana ne yapacağını söylemez. Ama sana sorar: **gerçekten yapıyor musun, yoksa pas mı geçiyorsun?** Pas geçersen o gün kaç kez pas geçtiğini ve kaç dakika spordan mahrum kaldığını söyler. Kaçamak yok.
+Sana ne yapacağını söylemez. Ama sana sorar: **gerçekten yapıyor musun, yoksa pas mı geçiyorsun?** Pas geçersen o gün kaç kez pas geçtiğini ve kaç dakika hareketten mahrum kaldığını söyler. Kaçamak yok.
 
 ### İndirdiğinde elinde neler var
 
-- **Hazır spor müziği.** 10 enstrümantal, enerjik parça (her biri yaklaşık 5 dk, toplam 50 dk) uygulamayla birlikte gelir. Spora başladığın an çalmaya başlar, süre bitince kendiliğinden susar. Ayrıca müzik aramana, hesap açmana, internete gerek yok.
+- **Hazır spor müziği.** 10 enstrümantal, enerjik parça (her biri yaklaşık 5 dk, toplam 50 dk) uygulamayla birlikte gelir. Harekete başladığın an çalmaya başlar, süre bitince kendiliğinden susar. Ayrıca müzik aramana, hesap açmana, internete gerek yok.
 - **Ne yapacağını bilirsin.** Seans sırasında dakikada bir yeni, ekipmansız hareket önerisi. Öneriler nerede olduğuna ve amacına göre seçilir:
 
   | | Hareketsiz kalmayayım | Spor yapayım |
   |---|---|---|
   | **Ofisteyim** | Ayakta, dikkat çekmeyen hareketler: yerinde yürü, ağırlık aktar, omuz çevir, kollarını aç, boynunu esnet… | Ofiste yapılabilen spor: sandalyeden kalk-otur, masaya dayanarak şınav, duvarda otur, geriye hamle, masada plank… |
   | **Evdeyim** | Olduğun yerde kalk ve hareket et: yerinde yürü, gerin, öne sarkıl, müzikle hareket et… | Gerçek antrenman: squat, şınav, jumping jack, plank, öne hamle, köprü, dağcı… |
-- **Kendi ritmin.** Kaç saat kaç dakikada bir spor yapacağını ve her seansın kaç dakika süreceğini ayar ekranından seçersin.
+- **Kendi ritmin.** Kaç saat kaç dakikada bir hareket edeceğini ve her seansın kaç dakika süreceğini ayar ekranından seçersin.
 - **Dürüst bir hesap.** Her seans, her pas, kaçırılan her dakika kayda geçer; `rapor.command` son 7 günü gösterir.
 - **Doğru anda susar.** Görüşmedeyken, ekran paylaşırken ya da bilgisayar başında değilken araya girmez. Son aralıkta zaten masadan kalktıysan o uyarıyı atlar.
-- **Menü çubuğunda.** Sonraki sporun saati hep gözünün önünde; tek tıkla duraklat, ayarla ya da haftalık raporuna bak.
+- **Menü çubuğunda.** Sonraki hareket molasının saati hep gözünün önünde; tek tıkla duraklat, ayarla ya da haftalık raporuna bak.
 
 ### Nasıl çalışır
 
 | | |
 |---|---|
-| ![Soru](docs/1-spor-vakti.png) | **Belirlediğin saatlerde ve aralıkla (varsayılan 07:00–23:00, saat başı):** Tam ekran "Spor vakti." Bugünkü durumun altta: seans, dakika, pas. Sağ üstteki **Ayarlar** (ya da `A`) ile saatleri, aralığı, süreyi ve müziği oradan değiştirebilirsin; yeni süre hemen geçerli olur. |
-| | **Şimdi olmuyorsa:** **5 dk ertele** (ya da `E`). Pas sayılmaz; uyarı 5 dk sonra gelir ve o günün düzeni de 5 dk kayar (14:00 ertelendiyse 14:05, sonraki 15:05). Her erteleme 5 dk daha kaydırır; ertesi gün saat başına döner. |
-| ![Emin misin](docs/2-emin-misin.png) | **Pas geçmek istersen:** "Bugün 2. pas olacak. Bugün toplam 20 dakika spordan mahrum kalacaksın." Kutuya **evet** yazınca **Pas geç** düğmesi açılır. **Spora başla** her zaman orada. |
+| ![Soru](docs/1-spor-vakti.png) | **Belirlediğin saatlerde ve aralıkla (varsayılan 07:00–23:00, saat başı):** Tam ekran "Hareket vakti." Bugünkü durumun altta: seans, dakika, pas. Sağ üstteki **Ayarlar** (ya da `A`) ile saatleri, aralığı, süreyi ve müziği oradan değiştirebilirsin; yeni süre hemen geçerli olur. |
+| | **Şimdi olmuyorsa:** **5 dk ertele** (ya da `E`), ardından "Emin misin?" ekranında **Evet, ertele**. Pas sayılmaz; uyarı 5 dk sonra gelir ve o günün düzeni de 5 dk kayar (14:00 ertelendiyse 14:05, sonraki 15:05). Her erteleme 5 dk daha kaydırır; ertesi gün saat başına döner. |
+| ![Emin misin](docs/2-emin-misin.png) | **Pas geçmek istersen:** "Emin misin? Bugün 2. pas olacak. Bugün toplam 20 dakika hareketten mahrum kalacaksın." **Evet, pas geç** düğmesine basınca pas kaydedilir. **Harekete başla** her zaman orada; **Geri dön** (ya da `Esc`) soruya döner. |
 | ![Seans](docs/3-seans.png) | **Başlıyorum dersen:** Geri sayım başlar (varsayılan 10 dk), **spor müziği çalmaya başlar** ve ekranda dakikada bir yeni **hareket önerisi** belirir (sıradaki de yazar). **Sonraki parça** (ya da `N`) ile şarkı değiştirirsin; kendi müziğini dinliyorsan **Müziği kapat** (ya da `K`) uygulamanın müziğini susturur, **Müziği aç** ile geri gelir; süre bitince müzik yavaşça susar. Erken bitirirsen eksik kalan dakikalar da sayılır. **Küçült · müzik aç** (ya da `M`) ile ekran köşede küçük bir sayaca dönüşür: müzik açabilir, bilgisayarı kullanabilirsin; seans sürer, pas sayılmaz. Süre bitince tam ekran geri gelir. |
-| ![Tamamlandı](docs/4-tamamlandi.png) | **Bitince:** Bugün kaçıncı seans olduğu ve toplam spor süresi. |
+| ![Tamamlandı](docs/4-tamamlandi.png) | **Bitince:** Bugün kaçıncı seans olduğu ve toplam hareket süresi. |
 | ![Uyku hazırlığı](docs/5-uyku-hazirlik.png) | **23:30:** "Uyumak için hazırlıklarını yap." (Uyku uyarıları ayarlardan kapatılabilir.) |
 | ![Uyku vakti](docs/6-uyku-vakti.png) | **23:59:** "Uyku vakti." Gece uyarıları yalnızca **Tamam** ile kapanır. |
 
 ### Menü çubuğu
 
-Kurulumdan sonra menü çubuğunda koşan adam simgesi ve sonraki sporun saati görünür (duraklatılmışsa ⏸). Tıklayınca:
+Kurulumdan sonra menü çubuğunda koşan adam simgesi ve sonraki hareket molasının saati görünür (duraklatılmışsa ⏸). Tıklayınca:
 
-- Sonraki spor ne zaman, bugün kaç seans ve kaç dakika yaptın, kaç gündür her gün spor yapıyorsun (seri)
-- **Şimdi spor yap**: saati beklemeden başla
+- Sonraki hareket ne zaman, bugün kaç seans ve kaç dakika yaptın, kaç gündür her gün hareket ediyorsun (seri)
+- **Şimdi hareket et**: saati beklemeden başla
 - **1 saat duraklat** / **Bugünlük duraklat** / **Devam et**
 - **Ayarlar…**
-- **Haftalık rapor…**: son 7 günün grafiği (spor ve kaçırılan dakikalar), toplamlar ve serin
+- **Haftalık rapor…**: son 7 günün grafiği (hareket ve kaçırılan dakikalar), toplamlar ve serin
 
-Simge her girişte kendiliğinden açılır. "Menü çubuğundan kaldır" dersen bir sonraki girişe kadar gizlenir; spor uyarıları bundan etkilenmez.
+Simge her girişte kendiliğinden açılır. "Menü çubuğundan kaldır" dersen bir sonraki girişe kadar gizlenir; hareket uyarıları bundan etkilenmez.
 
 ### Ne zaman görünmez
 
-- **Görüşmedeyken:** Bir uygulama mikrofonu kullanıyorsa (Zoom, Google Meet, Teams…) uyarı açılmaz.
+- **Toplantıdayken:** Kamera açıksa (uygulamada ya da tarayıcıda, ör. Google Meet), Zoom toplantısı sürüyorsa ya da bir görüşme uygulaması/tarayıcı mikrofonu kullanıyorsa uyarı açılmaz. Siri'nin "Hey Siri" dinlemesi ve dikte gibi sistem servisleri görüşme sayılmaz.
 - **Ekran paylaşırken:** Zoom paylaşımı ya da Chrome'un paylaşım çubuğu varsa uyarı açılmaz. Pencereler ayrıca ekran yakalamadan hariç tutulacak şekilde işaretlenir. Karşı taraf görmez.
 - Ekran kilitliyken, ekran koruyucu açıkken, 10 dakikadan uzun süredir klavye ya da fare kullanılmıyorsa.
-- **Zaten kalktıysan:** son aralıkta (ör. son 30 dk) 5 dakikadan uzun bilgisayardan uzak kaldıysan o uyarı gelmez; spor seansının kendisi bu sayıma girmez. Ayarlardan kapatılabilir.
+- **Zaten kalktıysan:** son aralıkta (ör. son 30 dk) 5 dakikadan uzun bilgisayardan uzak kaldıysan o uyarı gelmez; hareket seansının kendisi bu sayıma girmez. Ayarlardan kapatılabilir.
 - Bilgisayar uykudan geç uyandıysa (uyarı dakikasının üzerinden 5 dakika geçtiyse).
-- Spor saatlerinin dışında (varsayılan 07:00–23:00; ayarlardan değişir).
+- Hareket saatlerinin dışında (varsayılan 07:00–23:00; ayarlardan değişir).
 - Duraklatılmışken.
 
 5 dakika içinde cevap verilmezse seans **cevapsız** (pas) sayılır.
@@ -87,9 +87,9 @@ Ya da Finder'da dosyalara çift tıkla:
 | Dosya | Ne yapar |
 |---|---|
 | `kur.command` | Kurar, zamanlayıcıyı başlatır, Uygulamalar listesine **Spor Vakti** ikonunu ekler. Güncelleme için de tekrar çalıştır. |
-| `deneme.command` | Ekranları dener (20 sn'lik spor + iki gece uyarısı). İstatistiğe yazılmaz. |
+| `deneme.command` | Ekranları dener (20 sn'lik hareket + iki gece uyarısı). İstatistiğe yazılmaz. |
 | `rapor.command` | Son 7 günün tablosu, terminalde (grafikli hali menü çubuğunda). |
-| `ayarlar.command` | Ayar ekranı: spor aralığı, spor süresi, müzik. |
+| `ayarlar.command` | Ayar ekranı: hareket aralığı, hareket süresi, müzik. |
 | `duraklat.command` | Geçici olarak durdurur / yeniden açar. |
 | `kaldir.command` | Kaldırır. Geçmiş verin silinmez. |
 
@@ -97,18 +97,18 @@ Ya da Finder'da dosyalara çift tıkla:
 
 ![Ayarlar](docs/7-ayarlar.png)
 
-İstediğin zaman **Uygulamalar** listesinden ya da Spotlight'tan (⌘ Boşluk → "Spor Vakti") **Spor Vakti** ikonuna tıkla. Ya da menü çubuğundaki koşan adam → **Ayarlar…**, spor ekranında sağ üstteki **Ayarlar** (ya da `A`), veya `ayarlar.command`:
+İstediğin zaman **Uygulamalar** listesinden ya da Spotlight'tan (⌘ Boşluk → "Spor Vakti") **Spor Vakti** ikonuna tıkla. Ya da menü çubuğundaki koşan adam → **Ayarlar…**, hareket ekranında sağ üstteki **Ayarlar** (ya da `A`), veya `ayarlar.command`:
 
 | Ayar | Seçenekler | Varsayılan |
 |---|---|---|
-| **Spor saatleri** | Başlangıç ve bitiş saati (5 dk adımlarla). Spor uyarıları yalnızca bu saatler arasında gelir. | 07:00 – 23:00 |
-| **Spor aralığı** | Kaç saat + kaç dakikada bir (5 dk adımlarla, en az 15 dk). Uyarılar başlangıç saatinden itibaren bu aralıkla tekrar eder: 09:00 ve 1 saat 30 dk → 09:00, 10:30, 12:00… Ekran örnek düzeni ve günde kaç uyarı geleceğini gösterir. | 1 saat |
-| **Spor süresi** | 1–60 dakika | 10 dk |
+| **Hareket saatleri** | Başlangıç ve bitiş saati (5 dk adımlarla). Hareket uyarıları yalnızca bu saatler arasında gelir. | 07:00 – 23:00 |
+| **Hareket aralığı** | Kaç saat + kaç dakikada bir (5 dk adımlarla, en az 15 dk). Uyarılar başlangıç saatinden itibaren bu aralıkla tekrar eder: 09:00 ve 1 saat 30 dk → 09:00, 10:30, 12:00… Ekran örnek düzeni ve günde kaç uyarı geleceğini gösterir. | 1 saat |
+| **Hareket süresi** | 1–60 dakika | 10 dk |
 | **Uyku uyarıları** | 23:30 "Uyku hazırlığı" ve 23:59 "Uyku vakti" ekranları: açık / kapalı | Açık |
 | **Hareket önerileri** | Açık / kapalı; **Ofisteyim / Evdeyim** ve **Hareketsiz kalmayayım / Spor yapayım** | Açık, ofis, spor |
 | **Dil** | Sistem dili / Türkçe / English | Sistem dili |
 | **Masadan zaten kalktıysan uyarma** | Son aralıkta 5 dakikadan uzun bilgisayardan uzaktaysan o uyarıyı atla | Açık |
-| **Müzik** | Spor boyunca müzik çal: açık / kapalı, ses seviyesi (%10–100) | Açık, %80 |
+| **Müzik** | Hareket boyunca müzik çal: açık / kapalı, ses seviyesi (%10–100) | Açık, %80 |
 
 Kaydettiğin an geçerli olur; yeniden kurman gerekmez.
 
@@ -116,7 +116,7 @@ Kaydettiğin an geçerli olur; yeniden kurman gerekmez.
 
 Repodaki [`muzik/`](muzik) klasöründe spor için hazırlanmış **10 enstrümantal parça** var. `kur.command` bunları uygulamayla birlikte kurar, yani repoyu indiren herkesin müziği hazırdır.
 
-- Spora başlayınca parçalar **karışık sırayla** çalar; her seans farklı bir parçayla açılır.
+- Harekete başlayınca parçalar **karışık sırayla** çalar; her seans farklı bir parçayla açılır.
 - Süre bitince ya da **Erken bitir** dersen ses yavaşça kısılır ve durur.
 - Beğenmediğin parçayı **Sonraki parça** düğmesiyle (ya da `N`) geç.
 - Kendi müziğinle çakışırsa **Müziği kapat** (ya da `K`) ile uygulamanın müziğini sustur; küçük sayaçta da bu düğme var.
@@ -131,7 +131,7 @@ Ayarlar `~/Library/Application Support/SporVakti/ayarlar` dosyasında durur. `SP
 
 - **İnternete hiç bağlanmaz.** Kodda tek bir ağ çağrısı yok; müzikler de bilgisayarındaki dosyalardan çalar.
 - Geçmiş yalnızca kendi bilgisayarında, `~/Library/Application Support/SporVakti/gecmis.csv` içinde durur.
-- Mikrofon kontrolü **ses dinlemez.** macOS'a yalnızca "şu an mikrofonu kullanan bir uygulama var mı?" diye sorar.
+- Mikrofon ve kamera kontrolü **ses dinlemez, görüntü almaz.** macOS'a yalnızca "şu an mikrofonu/kamerayı kullanan bir uygulama var mı?" diye sorar.
 
 ---
 
@@ -160,8 +160,8 @@ It doesn't tell you what to do. It asks: **are you actually doing it, or skippin
 ### How it works
 
 - **On your schedule (default: every hour, 07:00–23:00):** a full-screen "Spor vakti." prompt with today's tally (sessions, minutes, skips). The **Ayarlar** (Settings) button in the top-right corner (or `A`) opens the settings right there (hours, interval, length, music); a new session length applies immediately.
-- **Not now?** **5 dk ertele** (or `E`) snoozes 5 minutes without counting as a skip, and shifts the rest of the day's schedule by 5 minutes too (snooze 14:00 → 14:05, next one at 15:05). Each snooze adds another 5; the next day starts on the hour again.
-- **Skip?** A confirmation screen shows the cost ("This will be skip #2 today, 20 minutes missed"). Typing **evet** ("yes") unlocks the **Pas geç** (Skip) button; **Spora başla** (Start) is always there. Your choice is recorded explicitly.
+- **Not now?** **5 dk ertele** (or `E`), then **Evet, ertele** (Yes, snooze) on the "Are you sure?" screen, snoozes 5 minutes without counting as a skip, and shifts the rest of the day's schedule by 5 minutes too (snooze 14:00 → 14:05, next one at 15:05). Each snooze adds another 5; the next day starts on the hour again.
+- **Skip?** An "Are you sure?" screen shows the cost ("This will be skip #2 today, 20 minutes missed"). Press **Evet, pas geç** (Yes, skip) to record the skip; **Harekete başla** (Start moving) is always there, and **Geri dön** (Go back, or `Esc`) returns to the prompt.
 - **Start?** A countdown (10 minutes by default), **the workout music kicks in**, and a new **move suggestion** appears every minute (with the next one shown). **Sonraki parça** (Next track, or `N`) skips a song; listening to your own music? **Müziği kapat** (Mute music, or `K`) silences the app's music and **Müziği aç** brings it back; the music fades out when time is up. Ending early still counts the missing minutes. **Küçült · müzik aç** (or `M`) shrinks it to a small corner timer so you can put on music or use the computer; the session keeps running and is not a skip. It returns to full screen when time is up.
 - **Done:** today's session count and total exercise time.
 - **23:30:** "Get ready for bed." **23:59:** "Bedtime." Night notices close only with **Tamam** (OK), and can be turned off in settings.
@@ -171,7 +171,7 @@ It doesn't tell you what to do. It asks: **are you actually doing it, or skippin
 After installing, a running-figure icon with the next workout time appears in the menu bar (⏸ when paused). Click it for:
 
 - When the next workout is, today's sessions and minutes, and your streak (days in a row with at least one session)
-- **Şimdi spor yap** (Work out now): start without waiting
+- **Şimdi hareket et** (Move now): start without waiting
 - **1 saat duraklat** / **Bugünlük duraklat** / **Devam et** (Pause 1 hour / Pause for today / Resume)
 - **Ayarlar…** (Settings)
 - **Haftalık rapor…** (Weekly report): a 7-day chart of exercise and missed minutes, totals and your streak
@@ -180,7 +180,7 @@ The icon starts at every login. "Menü çubuğundan kaldır" hides it until the 
 
 ### When it stays hidden
 
-- **On a call:** if any app is capturing the microphone (Zoom, Google Meet, Teams…).
+- **In a meeting:** if a camera is on (in an app or a browser, e.g. Google Meet), a Zoom meeting is running, or a calling app/browser is capturing the microphone. System services such as "Hey Siri" listening and dictation don't count as a call.
 - **While screen sharing:** Zoom sharing or Chrome's sharing bar detected. The windows are also excluded from screen capture where supported, so the people you share with don't see the reminder.
 - Screen locked, screensaver running, or no keyboard or mouse activity for 10+ minutes.
 - **Already up:** if you were away from the computer for more than 5 minutes during the last interval (e.g. the last 30 minutes), that prompt is skipped; the workout session itself doesn't count. Can be turned off in settings.
@@ -216,9 +216,9 @@ Anytime: click the **Spor Vakti** icon in your Applications list or Spotlight (�
 
 | Setting | Options | Default |
 |---|---|---|
-| **Workout hours** (Spor saatleri) | Start and end time, 5-minute steps. Workout prompts only appear in this window. | 07:00 – 23:00 |
-| **Interval** (Spor aralığı) | Hours + minutes, 5-minute steps, at least 15 min. Prompts repeat from the start time: 09:00 and 1 h 30 min → 09:00, 10:30, 12:00… The window previews the schedule and how many prompts you'll get per day. | 1 hour |
-| **Session length** (Spor süresi) | 1–60 minutes | 10 min |
+| **Workout hours** (Hareket saatleri) | Start and end time, 5-minute steps. Workout prompts only appear in this window. | 07:00 – 23:00 |
+| **Interval** (Hareket aralığı) | Hours + minutes, 5-minute steps, at least 15 min. Prompts repeat from the start time: 09:00 and 1 h 30 min → 09:00, 10:30, 12:00… The window previews the schedule and how many prompts you'll get per day. | 1 hour |
+| **Session length** (Hareket süresi) | 1–60 minutes | 10 min |
 | **Sleep notices** (Uyku uyarıları) | The 23:30 "Get ready for bed" and 23:59 "Bedtime" screens: on / off | On |
 | **Move suggestions** (Hareket önerileri) | On / off; **At the office / At home** and **Just keep moving / Real exercise** | On, office, exercise |
 | **Language** (Dil) | System language / Türkçe / English | System language |
@@ -244,7 +244,7 @@ The repo's [`muzik/`](muzik) folder holds **10 instrumental workout tracks**. `k
 
 - **No network access at all.** No network code in the codebase; music plays from files on your Mac.
 - History stays on your machine only: `~/Library/Application Support/SporVakti/gecmis.csv`.
-- The microphone check **never listens to audio.** It only asks macOS whether some app is currently capturing input.
+- The microphone and camera checks **never record audio or video.** They only ask macOS whether some app is currently using them.
 
 ---
 
