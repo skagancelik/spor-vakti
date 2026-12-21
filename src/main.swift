@@ -559,8 +559,17 @@ final class KeyWindow: NSWindow {
 
 final class ActionButton: NSButton {
     var handler: (() -> Void)?
+    private var icon: String?
+    /// Dar yerlerde (küçük sayaç) yalnızca ikon gösterilir; yazı ipucu olur
+    var iconOnly = false
+    private let titleFont: NSFont
+    private let titleColor: NSColor
 
-    init(_ title: String, primary: Bool, frame: NSRect, fontSize: CGFloat, color: NSColor = C_ACCENT) {
+    /// icon: SF Symbols adı; yazının soluna aynı renkte çizilir
+    init(_ title: String, icon: String? = nil, primary: Bool, frame: NSRect, fontSize: CGFloat, color: NSColor = C_ACCENT) {
+        titleFont = NSFont.systemFont(ofSize: fontSize, weight: .semibold)
+        titleColor = primary ? C_BG2 : C_WHITE
+        self.icon = icon
         super.init(frame: frame)
         isBordered = false
         wantsLayer = true
@@ -568,22 +577,39 @@ final class ActionButton: NSButton {
         layer?.backgroundColor = primary ? color.cgColor : NSColor(white: 1, alpha: 0.08).cgColor
         layer?.borderWidth = primary ? 0 : 1
         layer?.borderColor = NSColor(white: 1, alpha: 0.16).cgColor
-        let ps = NSMutableParagraphStyle(); ps.alignment = .center
-        attributedTitle = NSAttributedString(string: title, attributes: [
-            .font: NSFont.systemFont(ofSize: fontSize, weight: .semibold),
-            .foregroundColor: primary ? C_BG2 : C_WHITE,
-            .paragraphStyle: ps
-        ])
+        setTitle(title)
         target = self
         action = #selector(fire)
     }
     required init?(coder: NSCoder) { fatalError() }
     @objc func fire() { handler?() }
 
-    /// Biçimi koruyarak yalnızca yazıyı değiştirir
-    func setTitle(_ t: String) {
-        let attrs = attributedTitle.length > 0 ? attributedTitle.attributes(at: 0, effectiveRange: nil) : [:]
-        attributedTitle = NSAttributedString(string: t, attributes: attrs)
+    /// Biçimi koruyarak yazıyı (ve istenirse ikonu) değiştirir
+    func setTitle(_ t: String, icon newIcon: String? = nil) {
+        if let i = newIcon { icon = i }
+        let ps = NSMutableParagraphStyle(); ps.alignment = .center
+        let attrs: [NSAttributedString.Key: Any] = [.font: titleFont, .foregroundColor: titleColor, .paragraphStyle: ps]
+        let out = NSMutableAttributedString()
+        if let name = icon, let base = NSImage(systemSymbolName: name, accessibilityDescription: nil) {
+            let cfg = NSImage.SymbolConfiguration(pointSize: titleFont.pointSize * 0.92, weight: .semibold)
+                .applying(NSImage.SymbolConfiguration(paletteColors: [titleColor]))
+            if let img = base.withSymbolConfiguration(cfg) {
+                let att = NSTextAttachment()
+                att.image = img
+                att.bounds = NSRect(x: 0, y: (titleFont.capHeight - img.size.height) / 2,
+                                    width: img.size.width, height: img.size.height)
+                out.append(NSAttributedString(attachment: att))
+                out.append(NSAttributedString(string: "  "))
+            }
+        }
+        if iconOnly && out.length > 0 {
+            out.deleteCharacters(in: NSRange(location: out.length - 2, length: 2))
+            toolTip = t
+        } else {
+            out.append(NSAttributedString(string: t))
+        }
+        out.addAttributes(attrs, range: NSRange(location: 0, length: out.length))
+        attributedTitle = out
     }
 
     func setActive(_ on: Bool) {
@@ -743,7 +769,7 @@ final class Controller {
             cv.view.addSubview(label(line, 28 * s, .medium, C_NIGHT, cv.row(cy + 8 * s, 42 * s)))
             cv.view.addSubview(label(footer, 19 * s, .regular, C_MUTED, cv.row(cy - 40 * s, 30 * s)))
             let bw = 220 * s, bh = 62 * s
-            let ok = ActionButton(T("Tamam", "OK"), primary: true,
+            let ok = ActionButton(T("Tamam", "OK"), icon: "checkmark", primary: true,
                                   frame: NSRect(x: (cv.w - bw) / 2, y: cy - 150 * s, width: bw, height: bh),
                                   fontSize: 22 * s, color: C_NIGHT)
             ok.handler = { [weak self] in self?.quit() }
@@ -777,16 +803,16 @@ final class Controller {
 
             let bw = 300 * s, bh = 66 * s, gap = 22 * s
             let x0 = (cv.w - (bw * 2 + gap)) / 2, by = cy - 110 * s
-            let go = ActionButton(T("Başlıyorum", "Let's go") + " · \(isTrial ? T("20 sn", "20 s") : "\(SESSION_MIN) \(T("dk", "min"))")", primary: true,
+            let go = ActionButton(T("Başlıyorum", "Let's go") + " · \(isTrial ? T("20 sn", "20 s") : "\(SESSION_MIN) \(T("dk", "min"))")", icon: "play.fill", primary: true,
                                   frame: NSRect(x: x0, y: by, width: bw, height: bh), fontSize: 22 * s)
             go.handler = { [weak self] in self?.startWorkout() }
-            let pass = ActionButton(T("Pas geçiyorum", "Skip this one"), primary: false,
+            let pass = ActionButton(T("Pas geçiyorum", "Skip this one"), icon: "forward.end.fill", primary: false,
                                     frame: NSRect(x: x0 + bw + gap, y: by, width: bw, height: bh), fontSize: 22 * s)
             pass.handler = { [weak self] in self?.askToSkip() }
             cv.view.addSubview(go); cv.view.addSubview(pass)
 
             let sw = 220 * s, sh = 50 * s
-            let later = ActionButton(T("\(SNOOZE_MIN) dk ertele", "Snooze \(SNOOZE_MIN) min"), primary: false,
+            let later = ActionButton(T("\(SNOOZE_MIN) dk ertele", "Snooze \(SNOOZE_MIN) min"), icon: "clock.arrow.circlepath", primary: false,
                                      frame: NSRect(x: (cv.w - sw) / 2, y: by - sh - 24 * s, width: sw, height: sh),
                                      fontSize: 17 * s)
             later.handler = { [weak self] in self?.askToSnooze() }
@@ -794,7 +820,7 @@ final class Controller {
 
             // Sağ üst köşede, göze batmayan ayar düğmesi
             let aw = 132 * s, ah = 40 * s, m = 28 * s
-            let gear = ActionButton(T("Ayarlar", "Settings"), primary: false,
+            let gear = ActionButton(T("Ayarlar", "Settings"), icon: "gearshape.fill", primary: false,
                                     frame: NSRect(x: cv.w - aw - m, y: cv.h - ah - m - 24, width: aw, height: ah),
                                     fontSize: 15 * s)
             gear.handler = { [weak self] in self?.openSettings() }
@@ -881,19 +907,19 @@ final class Controller {
             // İki net seçenek: hangisine basıldıysa o yapılır
             let bw = 260 * s, bh = 60 * s, gap = 22 * s
             let x0 = (cv.w - (bw * 2 + gap)) / 2, by = cy - 90 * s
-            let ok = ActionButton(yes, primary: true,
+            let ok = ActionButton(yes, icon: kind == .skip ? "forward.end.fill" : "clock.arrow.circlepath", primary: true,
                                   frame: NSRect(x: x0, y: by, width: bw, height: bh),
                                   fontSize: 21 * s, color: C_WARN)
             ok.handler = { [weak self] in
                 switch kind { case .skip: self?.confirmSkip(); case .snooze: self?.snooze() }
             }
-            let go = ActionButton(T("Harekete başla", "Start moving"), primary: true,
+            let go = ActionButton(T("Harekete başla", "Start moving"), icon: "play.fill", primary: true,
                                   frame: NSRect(x: x0 + bw + gap, y: by, width: bw, height: bh), fontSize: 21 * s)
             go.handler = { [weak self] in self?.startWorkout() }
             cv.view.addSubview(ok); cv.view.addSubview(go)
 
             let bk = 180 * s, bkh = 46 * s
-            let back = ActionButton(T("Geri dön", "Go back"), primary: false,
+            let back = ActionButton(T("Geri dön", "Go back"), icon: "arrow.uturn.backward", primary: false,
                                     frame: NSRect(x: (cv.w - bk) / 2, y: by - bkh - 24 * s, width: bk, height: bkh),
                                     fontSize: 16 * s)
             back.handler = { [weak self] in self?.showPrompt(first: false) }
@@ -929,8 +955,7 @@ final class Controller {
         let withMusic = settings.music && !musicFiles().isEmpty
         render { cv, _ in
             let s = cv.s, cy = cv.cy
-            cv.view.addSubview(label(isTrial ? (settings.goal == "hareket" ? T("HAREKET  ·  DENEME", "MOVE  ·  TRIAL") : T("SPOR  ·  DENEME", "EXERCISE  ·  TRIAL")) : (settings.goal == "hareket" ? T("HAREKET  ·  \(SESSION_MIN) DAKİKA", "MOVE  ·  \(SESSION_MIN) MINUTES")
-                                                           : T("SPOR  ·  \(SESSION_MIN) DAKİKA", "EXERCISE  ·  \(SESSION_MIN) MINUTES")), 14 * s, .semibold,
+            cv.view.addSubview(label(isTrial ? T("HAREKET  ·  DENEME", "MOVE  ·  TRIAL") : T("HAREKET  ·  \(SESSION_MIN) DAKİKA", "MOVE  ·  \(SESSION_MIN) MINUTES"), 14 * s, .semibold,
                                      C_FAINT, cv.row(cy + 190 * s, 26 * s), tracking: 3))
             let clock = label("00:00", 150 * s, .medium, C_ACCENT, cv.row(cy - 10 * s, 180 * s), mono: true)
             cv.view.addSubview(clock)
@@ -964,26 +989,26 @@ final class Controller {
             let x0 = (cv.w - (ew * count + gap * (count - 1))) / 2
             let by = cy - (showMoves ? 250 : 190) * s
             var x = x0
-            let shrink = ActionButton(T("Küçült · müzik aç", "Shrink · play music"), primary: false,
+            let shrink = ActionButton(T("Küçült", "Shrink"), icon: "arrow.down.right.and.arrow.up.left", primary: false,
                                       frame: NSRect(x: x, y: by, width: ew, height: eh), fontSize: 17 * s)
             shrink.handler = { [weak self] in self?.minimize() }
             cv.view.addSubview(shrink)
             x += ew + gap
             if withMusic {
-                let skip = ActionButton(T("Sonraki parça", "Next track"), primary: false,
+                let skip = ActionButton(T("Sonraki parça", "Next track"), icon: "forward.fill", primary: false,
                                         frame: NSRect(x: x, y: by, width: ew, height: eh), fontSize: 17 * s)
                 skip.handler = { [weak self] in self?.music.skip() }
                 cv.view.addSubview(skip)
                 self.skipButtons.append(skip)
                 x += ew + gap
-                let mute = ActionButton(T("Müziği kapat", "Mute music"), primary: false,
+                let mute = ActionButton(T("Müziği kapat", "Mute music"), icon: "speaker.slash.fill", primary: false,
                                         frame: NSRect(x: x, y: by, width: ew, height: eh), fontSize: 17 * s)
                 mute.handler = { [weak self] in self?.toggleMusic() }
                 cv.view.addSubview(mute)
                 self.muteButtons.append(mute)
                 x += ew + gap
             }
-            let early = ActionButton(T("Erken bitir", "End early"), primary: false,
+            let early = ActionButton(T("Erken bitir", "End early"), icon: "stop.fill", primary: false,
                                      frame: NSRect(x: x, y: by, width: ew, height: eh), fontSize: 17 * s)
             early.handler = { [weak self] in self?.finishWorkout(early: true) }
             cv.view.addSubview(early)
@@ -1053,7 +1078,7 @@ final class Controller {
 
     func refreshMusicButtons() {
         let m = music.muted
-        muteButtons.forEach { $0.setTitle(m ? T("Müziği aç", "Unmute music") : T("Müziği kapat", "Mute music")) }
+        muteButtons.forEach { $0.setTitle(m ? T("Müziği aç", "Unmute music") : T("Müziği kapat", "Mute music"), icon: m ? "speaker.wave.2.fill" : "speaker.slash.fill") }
         skipButtons.forEach { $0.setActive(!m) }
     }
 
@@ -1085,21 +1110,22 @@ final class Controller {
         root.layer?.borderColor = NSColor(white: 1, alpha: 0.12).cgColor
         panel.contentView = root
 
-        root.addSubview(label(T("SPOR", "EXERCISE"), 10, .semibold, C_FAINT, NSRect(x: 0, y: h - 26, width: w, height: 16), tracking: 2.5))
+        root.addSubview(label(T("HAREKET", "MOVING"), 10, .semibold, C_FAINT, NSRect(x: 0, y: h - 26, width: w, height: 16), tracking: 2.5))
         let clock = label("00:00", 34, .medium, C_ACCENT, NSRect(x: 0, y: 44, width: w, height: 42), mono: true)
         root.addSubview(clock)
         let bw: CGFloat = 98, bh: CGFloat = 28, gap: CGFloat = 10
         let n: CGFloat = withMusic ? 3 : 2
         let x0 = (w - (bw * n + gap * (n - 1))) / 2
-        let big = ActionButton(T("Büyüt", "Expand"), primary: false, frame: NSRect(x: x0, y: 12, width: bw, height: bh), fontSize: 13)
+        let big = ActionButton(T("Büyüt", "Expand"), icon: "arrow.up.left.and.arrow.down.right", primary: false, frame: NSRect(x: x0, y: 12, width: bw, height: bh), fontSize: 13)
         big.handler = { [weak self] in self?.expand() }
-        let end = ActionButton(T("Erken bitir", "End early"), primary: false,
+        let end = ActionButton(T("Erken bitir", "End early"), icon: "stop.fill", primary: false,
                                frame: NSRect(x: x0 + bw + gap, y: 12, width: bw, height: bh), fontSize: 13)
         end.handler = { [weak self] in self?.finishWorkout(early: true) }
         root.addSubview(big); root.addSubview(end)
         if withMusic {
             end.frame.origin.x = x0 + 2 * (bw + gap)
             let mute = ActionButton(" ", primary: false, frame: NSRect(x: x0 + bw + gap, y: 12, width: bw, height: bh), fontSize: 13)
+            mute.iconOnly = true
             mute.handler = { [weak self] in self?.toggleMusic() }
             root.addSubview(mute)
             muteButtons.append(mute)
