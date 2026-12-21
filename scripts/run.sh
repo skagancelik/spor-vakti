@@ -44,13 +44,13 @@ if [ "$1" != "--deneme" ]; then
   AWAY_SKIP=$(ayar kalkinca_atla 1)
 
   # Masadan kalkma takibi: her çağrıda (5 dk'da bir) klavye/fare ne kadardır boşta bakılır.
-  # 5 dk'dan uzun boştaysa "son_uzak" zamanı yazılır; aynı aralık içinde zaten kalktıysan uyarı gelmez.
+  # 10 dk'dan uzun boştaysa "son_uzak" zamanı yazılır; aynı aralık içinde zaten kalktıysan uyarı gelmez.
   IDLE=${SPOR_VAKTI_BOSTA:-$(ioreg -c IOHIDSystem 2>/dev/null | awk '/HIDIdleTime/ {print int($NF/1000000000); exit}')}
   NOWS=$(date +%s)
   # Spor seansının kendisi "uzakta" sayılmaz: uzaklık son seans bittikten sonra başlamış olmalı
   LAST_END=""; [ -f "$DATA_DIR/son_seans" ] && LAST_END=$(tr -dc '0-9' < "$DATA_DIR/son_seans")
   AWAY_REAL=0
-  if [ -n "$IDLE" ] && [ "$IDLE" -ge 300 ] && [ $(( NOWS - IDLE )) -gt "${LAST_END:-0}" ] \
+  if [ -n "$IDLE" ] && [ "$IDLE" -ge 600 ] && [ $(( NOWS - IDLE )) -gt "${LAST_END:-0}" ] \
      && ! ps -axo args= | grep -E "^$BIN( |$)" | grep -vqE " (menu|ayarlar)$"; then AWAY_REAL=1; fi
   if [ "$AWAY_REAL" = 1 ] && [ "$KURU" != 1 ]; then echo "$NOWS" > "$DATA_DIR/son_uzak"; fi
   AWAY_AGO=""

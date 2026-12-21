@@ -53,7 +53,7 @@ struct Settings {
     var volume = 80
     /// Seans sırasında dakikada bir değişen hareket önerileri
     var moves = true
-    /// Son aralıkta 5 dk'dan uzun masadan uzaktaysan uyarı gelmez (zaten kalktın)
+    /// Son aralıkta 10 dk'dan uzun masadan uzaktaysan uyarı gelmez (zaten kalktın)
     var skipIfAway = true
     /// Arayüz dili: "auto" (sistem dili), "tr" ya da "en"
     var language = "auto"
@@ -1330,7 +1330,7 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
         awayBox.font = .systemFont(ofSize: 14, weight: .semibold)
         awayBox.state = settings.skipIfAway ? .on : .off
         v.addSubview(awayBox)
-        v.addSubview(text(T("Son aralıkta 5 dakikadan uzun bilgisayardan uzaktaysan o uyarı gelmez.", "No prompt if you were away for 5+ minutes during the last interval."), 12, .regular,
+        v.addSubview(text(T("Son aralıkta 10 dakikadan uzun bilgisayardan uzaktaysan o uyarı gelmez.", "No prompt if you were away for 10+ minutes during the last interval."), 12, .regular,
                           C_MUTED, NSRect(x: L + 20, y: H - 512, width: W - 2 * L - 20, height: 18)))
 
         // Müzik
