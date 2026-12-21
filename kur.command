@@ -89,7 +89,6 @@ cat > "$PLIST" <<PL
     <dict><key>Minute</key><integer>45</integer></dict>
     <dict><key>Minute</key><integer>50</integer></dict>
     <dict><key>Minute</key><integer>55</integer></dict>
-    <dict><key>Hour</key><integer>23</integer><key>Minute</key><integer>59</integer></dict>
   </array>
   <key>RunAtLoad</key><false/>
   <key>ProcessType</key><string>Interactive</string>
@@ -124,7 +123,7 @@ cat > "$MPLIST" <<PL
 </plist>
 PL
 yukle "$MLABEL" "$MPLIST"
-echo "✅ Kuruldu. Hareket uyarıları ayarladığın saatlerde gelir (varsayılan 07:00–23:00, saat başı), uyku uyarıları 23:30 ve 23:59'da."
+echo "✅ Kuruldu. Hareket uyarıları ayarladığın saatlerde gelir (varsayılan 07:00–23:00, saat başı), uyku uyarıları bitişten 30 dk ve 1 saat sonra."
 echo "   Menü çubuğundaki koşan adam simgesi: sonraki hareket, duraklat, ayarlar, rapor."
 echo "   Ayarlar: Uygulamalar listesinde ya da Spotlight'ta \"Spor Vakti\"."
 echo "   Denemek için: deneme.command"

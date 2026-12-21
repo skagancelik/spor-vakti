@@ -16,7 +16,7 @@ let inAppBundle = Bundle.main.bundleURL.pathExtension == "app"
 let args = Array(CommandLine.arguments.dropFirst()).filter { !$0.hasPrefix("-psn_") }
 let isTrial = args.contains("--deneme")
 
-/// Gece uyarıları: "uyku-hazirlik" (23:30) ve "uyku" (23:59). Yoksa spor akışı.
+/// Gece uyarıları: "uyku-hazirlik" (bitişten 30 dk sonra) ve "uyku" (bitişten 1 saat sonra). Yoksa hareket akışı.
 enum Notice: String { case prepare = "uyku-hazirlik", sleep = "uyku" }
 let notice = args.compactMap(Notice.init(rawValue:)).first
 
@@ -40,10 +40,11 @@ let DATA_DIR: URL = {
 struct Settings {
     /// İki spor uyarısı arası (dakika, 5'in katı). Başlangıç saatinden itibaren sayılır.
     var intervalMin = 60
-    /// Spor uyarılarının geldiği saatler (gece yarısından beri dakika, 5'in katı). Bitiş dahil.
+    /// Hareket uyarılarının geldiği saatler (gece yarısından beri dakika, 5'in katı). Bitiş dahil.
+    /// Bitiş başlangıçtan önceyse ertesi gün sayılır (09:00–01:00 gibi).
     var startMin = 7 * 60
     var endMin = 23 * 60
-    /// 23:30 "uyku hazırlığı" ve 23:59 "uyku vakti" uyarıları
+    /// Bitişten 30 dk sonra "uyku hazırlığı", 1 saat sonra "uyku vakti" uyarıları
     var sleepNotices = true
     /// Bir seansın süresi (dakika)
     var sessionMin = 10
@@ -149,6 +150,25 @@ struct DayStats {
     }
 }
 
+extension Settings {
+    /// Bitiş, başlangıç gününün dakikası olarak (gece yarısını geçiyorsa 1440'tan büyük)
+    var endEff: Int { endMin <= startMin ? endMin + 1440 : endMin }
+    var prepareMin: Int { endEff + 30 }
+    var sleepMin: Int { endEff + 60 }
+}
+
+/// Bu anın ait olduğu günün başı. Gece yarısını geçen düzende 00:00'dan sonraki saatler
+/// (uyku vaktine kadar) önceki güne aittir: kayıtlar, erteleme ve "bugün" sayıları ona yazılır.
+func sessionDayStart(_ now: Date = Date(), s: Settings = settings) -> Date {
+    let cal = Calendar.current
+    let today = cal.startOfDay(for: now)
+    let nowMin = Int(now.timeIntervalSince(today) / 60)
+    if nowMin < s.startMin && nowMin + 1440 <= s.sleepMin { return cal.date(byAdding: .day, value: -1, to: today)! }
+    return today
+}
+
+func dayKey(_ d: Date = Date()) -> String { Journal.dayFmt.string(from: sessionDayStart(d)) }
+
 final class Journal {
     let url: URL
     /// Bugünkü erteleme kayması: "yyyy-MM-dd,dakika" (run.sh okur)
@@ -164,7 +184,7 @@ final class Journal {
     func todayShift() -> Int {
         guard let text = try? String(contentsOf: shiftURL, encoding: .utf8) else { return 0 }
         let c = text.trimmingCharacters(in: .whitespacesAndNewlines).split(separator: ",").map(String.init)
-        guard c.count == 2, c[0] == Journal.dayFmt.string(from: Date()), let m = Int(c[1]) else { return 0 }
+        guard c.count == 2, c[0] == dayKey(), let m = Int(c[1]) else { return 0 }
         return m % settings.intervalMin
     }
 
@@ -172,7 +192,7 @@ final class Journal {
     func snooze() {
         if isTrial { return }
         let m = (todayShift() + SNOOZE_MIN) % settings.intervalMin
-        try? "\(Journal.dayFmt.string(from: Date())),\(m)\n".write(to: shiftURL, atomically: true, encoding: .utf8)
+        try? "\(dayKey()),\(m)\n".write(to: shiftURL, atomically: true, encoding: .utf8)
     }
 
     static func fmt(_ pattern: String) -> DateFormatter {
@@ -195,13 +215,13 @@ final class Journal {
     }
 
     func today() -> [Entry] {
-        let d = Journal.dayFmt.string(from: Date())
+        let d = dayKey()
         return all().filter { $0.day == d }
     }
 
     func append(_ o: Outcome, planned: Int, done: Int, at date: Date) {
         if isTrial { return }
-        let line = "\(Journal.dayFmt.string(from: date)),\(Journal.timeFmt.string(from: date)),\(o.rawValue),\(planned),\(done)\n"
+        let line = "\(dayKey(date)),\(Journal.timeFmt.string(from: date)),\(o.rawValue),\(planned),\(done)\n"
         if !FileManager.default.fileExists(atPath: url.path) {
             try? Journal.header.write(to: url, atomically: true, encoding: .utf8)
         }
@@ -220,7 +240,7 @@ extension Journal {
     func streak() -> Int {
         let days = Set(all().filter { !$0.outcome.isPass && $0.doneMin > 0 }.map { $0.day })
         let cal = Calendar.current
-        var d = Date(), n = 0
+        var d = sessionDayStart(), n = 0
         if !days.contains(Journal.dayFmt.string(from: d)) { d = cal.date(byAdding: .day, value: -1, to: d)! }
         while days.contains(Journal.dayFmt.string(from: d)) {
             n += 1
@@ -257,16 +277,14 @@ func resume() {
 /// Şu andan sonraki ilk spor uyarısı. Bugün kalmadıysa yarının ilk uyarısı.
 func nextPrompt(from now: Date = Date(), s: Settings = settings) -> Date {
     let cal = Calendar.current
-    let today = cal.startOfDay(for: now)
-    let nowMin = now.timeIntervalSince(today) / 60
-    let shift = journal.todayShift()
-    var t = s.startMin + shift
-    while t <= s.endMin {
-        let sleepClash = s.sleepNotices && t >= 23 * 60 + 30
-        if Double(t) >= nowMin - 0.99 && !sleepClash { return today.addingTimeInterval(Double(t) * 60) }
+    let base = sessionDayStart(now, s: s)
+    var t = s.startMin + journal.todayShift()
+    while t <= s.endEff {
+        let d = base.addingTimeInterval(Double(t) * 60)
+        if d.timeIntervalSince(now) >= -59 { return d }
         t += s.intervalMin
     }
-    return cal.date(byAdding: .day, value: 1, to: today)!.addingTimeInterval(Double(s.startMin) * 60)
+    return cal.date(byAdding: .day, value: 1, to: base)!.addingTimeInterval(Double(s.startMin) * 60)
 }
 
 // MARK: - Terminal raporu:  spor-vakti rapor
@@ -1252,6 +1270,7 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
     let endH = NSPopUpButton(frame: .zero, pullsDown: false)
     let endM = NSPopUpButton(frame: .zero, pullsDown: false)
     let schedule = NSTextField(labelWithString: "")
+    var sleepNote = NSTextField(labelWithString: "")
     let sleepBox = NSButton(checkboxWithTitle: T("Uyku uyarıları", "Bedtime reminders"), target: nil, action: nil)
     let movesBox = NSButton(checkboxWithTitle: T("Hareket önerileri göster", "Show move suggestions"), target: nil, action: nil)
     let lang = NSPopUpButton(frame: .zero, pullsDown: false)
@@ -1331,8 +1350,8 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
         sleepBox.font = .systemFont(ofSize: 14, weight: .semibold)
         sleepBox.state = settings.sleepNotices ? .on : .off
         v.addSubview(sleepBox)
-        v.addSubview(text(T("23:30'da \u{201C}Uyku hazırlığı\u{201D}, 23:59'da \u{201C}Uyku vakti\u{201D} ekranı.", "\u{201C}Wind down\u{201D} at 23:30 and \u{201C}Bedtime\u{201D} at 23:59."), 12, .regular,
-                          C_MUTED, NSRect(x: L + 20, y: H - 320, width: W - 2 * L - 20, height: 18)))
+        sleepNote = text("", 12, .regular, C_MUTED, NSRect(x: L + 20, y: H - 320, width: W - 2 * L - 20, height: 18))
+        v.addSubview(sleepNote)
 
         // Hareket önerileri
         movesBox.frame = NSRect(x: L - 2, y: H - 372, width: 300, height: 22)
@@ -1423,22 +1442,29 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
     var startTime: Int { startH.indexOfSelectedItem * 60 + startM.indexOfSelectedItem * 5 }
     var endTime: Int { endH.indexOfSelectedItem * 60 + endM.indexOfSelectedItem * 5 }
 
-    static func clock(_ m: Int) -> String { String(format: "%02d:%02d", m / 60, m % 60) }
+    static func clock(_ m: Int) -> String { String(format: "%02d:%02d", (m % 1440) / 60, m % 60) }
+    /// Bitiş başlangıçtan önce (ya da aynı) seçildiyse ertesi gün sayılır: 09:00–01:00
+    var endEff: Int { endTime <= startTime ? endTime + 1440 : endTime }
     var duration: Int { dur.indexOfSelectedItem + 1 }
 
     @objc func validate() {
         var msg = ""
         // Örnek düzen: ilk birkaç uyarı ve sonuncusu
-        if interval > 0 && endTime >= startTime {
-            let times = Array(stride(from: startTime, through: endTime, by: interval))
+        let next = endEff >= 1440 ? T(" (ertesi gün)", " (next day)") : ""
+        if interval > 0 {
+            let times = Array(stride(from: startTime, through: endEff, by: interval))
             let head = times.prefix(3).map(SettingsWindow.clock).joined(separator: ", ")
-            let tail = times.count > 3 ? " … \(SettingsWindow.clock(times.last!))" : ""
+            let last = times.last!
+            let tail = times.count > 3 ? " … \(SettingsWindow.clock(last))" + (last >= 1440 ? next : "") : ""
             schedule.stringValue = T("Uyarılar: \(head)\(tail)  (günde \(times.count) kez)", "Prompts: \(head)\(tail)  (\(times.count) a day)")
         } else {
             schedule.stringValue = ""
         }
-        if endTime <= startTime {
-            msg = T("Bitiş saati başlangıçtan sonra olmalı.", "End time must be after start time.")
+        let prep = SettingsWindow.clock(endEff + 30), bed = SettingsWindow.clock(endEff + 60)
+        sleepNote.stringValue = T("Uyku hazırlığı \(prep), uyku vakti \(bed) (bitişten 30 dk ve 1 saat sonra).",
+                                  "Wind down at \(prep), bedtime at \(bed) (30 min and 1 hour after the end time).")
+        if endEff - startTime > 23 * 60 {
+            msg = T("Başlangıçla bitiş arasında en az 1 saat boşluk olmalı.", "Leave at least 1 hour between end and start.")
         } else if interval < Settings.minInterval {
             msg = T("Aralık en az \(Settings.minInterval) dakika olmalı.", "Interval must be at least \(Settings.minInterval) minutes.")
         } else if duration >= interval {
@@ -1655,7 +1681,7 @@ final class MenuBar: NSObject, NSMenuDelegate {
         } else {
             let next = nextPrompt()
             let mins = Int(ceil(next.timeIntervalSinceNow / 60))
-            let when = Calendar.current.isDateInToday(next)
+            let when = Calendar.current.isDateInToday(next) || mins < 6 * 60
                 ? (mins <= 0 ? T("şimdi", "now") : mins < 60 ? T("\(mins) dk sonra", "in \(mins) min") : T("\(mins / 60) sa \(mins % 60) dk sonra", "in \(mins / 60) h \(mins % 60) min"))
                 : T("yarın", "tomorrow")
             add(menu, T("Sonraki hareket: ", "Next break: ") + "\(MenuBar.hm.string(from: next)) · \(when)")
@@ -1702,7 +1728,8 @@ final class MenuBar: NSObject, NSMenuDelegate {
 
     @objc func pauseHour() { pause(until: Date().addingTimeInterval(3600)); refresh() }
     @objc func pauseToday() {
-        pause(until: Calendar.current.date(byAdding: .day, value: 1, to: Calendar.current.startOfDay(for: Date()))!)
+        // Gece yarısını geçen düzende "bugün" uyku vaktine kadar sürer
+        pause(until: sessionDayStart().addingTimeInterval(Double(max(settings.sleepMin, 1440) + 1) * 60))
         refresh()
     }
     @objc func doResume() { resume(); refresh() }
