@@ -57,7 +57,7 @@ Simge her girişte kendiliğinden açılır. "Menü çubuğundan kaldır" dersen
 - **Toplantıdayken:** Kamera açıksa (uygulamada ya da tarayıcıda, ör. Google Meet), Zoom toplantısı sürüyorsa ya da bir görüşme uygulaması/tarayıcı mikrofonu kullanıyorsa uyarı açılmaz. Siri'nin "Hey Siri" dinlemesi ve dikte gibi sistem servisleri görüşme sayılmaz.
 - **Ekran paylaşırken:** Zoom paylaşımı ya da Chrome'un paylaşım çubuğu varsa uyarı açılmaz. Pencereler ayrıca ekran yakalamadan hariç tutulacak şekilde işaretlenir. Karşı taraf görmez.
 - Ekran kilitliyken, ekran koruyucu açıkken, 10 dakikadan uzun süredir klavye ya da fare kullanılmıyorsa.
-- **Zaten kalktıysan:** son aralıkta (ör. son 30 dk) 5 dakikadan uzun bilgisayardan uzak kaldıysan o uyarı gelmez; hareket seansının kendisi bu sayıma girmez. Ayarlardan kapatılabilir.
+- **Zaten kalktıysan:** son aralıkta (ör. son 30 dk) 10 dakikadan uzun bilgisayardan uzak kaldıysan o uyarı gelmez; hareket seansının kendisi bu sayıma girmez. Ayarlardan kapatılabilir.
 - Bilgisayar uykudan geç uyandıysa (uyarı dakikasının üzerinden 5 dakika geçtiyse).
 - Hareket saatlerinin dışında (varsayılan 07:00–23:00; ayarlardan değişir).
 - Duraklatılmışken.
@@ -107,7 +107,7 @@ Ya da Finder'da dosyalara çift tıkla:
 | **Uyku uyarıları** | 23:30 "Uyku hazırlığı" ve 23:59 "Uyku vakti" ekranları: açık / kapalı | Açık |
 | **Hareket önerileri** | Açık / kapalı; **Ofisteyim / Evdeyim** ve **Hareketsiz kalmayayım / Spor yapayım** | Açık, ofis, spor |
 | **Dil** | Sistem dili / Türkçe / English | Sistem dili |
-| **Masadan zaten kalktıysan uyarma** | Son aralıkta 5 dakikadan uzun bilgisayardan uzaktaysan o uyarıyı atla | Açık |
+| **Masadan zaten kalktıysan uyarma** | Son aralıkta 10 dakikadan uzun bilgisayardan uzaktaysan o uyarıyı atla | Açık |
 | **Müzik** | Hareket boyunca müzik çal: açık / kapalı, ses seviyesi (%10–100) | Açık, %80 |
 
 Kaydettiğin an geçerli olur; yeniden kurman gerekmez.
@@ -183,7 +183,7 @@ The icon starts at every login. "Menü çubuğundan kaldır" hides it until the 
 - **In a meeting:** if a camera is on (in an app or a browser, e.g. Google Meet), a Zoom meeting is running, or a calling app/browser is capturing the microphone. System services such as "Hey Siri" listening and dictation don't count as a call.
 - **While screen sharing:** Zoom sharing or Chrome's sharing bar detected. The windows are also excluded from screen capture where supported, so the people you share with don't see the reminder.
 - Screen locked, screensaver running, or no keyboard or mouse activity for 10+ minutes.
-- **Already up:** if you were away from the computer for more than 5 minutes during the last interval (e.g. the last 30 minutes), that prompt is skipped; the workout session itself doesn't count. Can be turned off in settings.
+- **Already up:** if you were away from the computer for more than 10 minutes during the last interval (e.g. the last 30 minutes), that prompt is skipped; the workout session itself doesn't count. Can be turned off in settings.
 - Late wake from sleep, outside your workout hours (default 07:00–23:00, set in settings), or paused.
 
 No answer within 5 minutes counts as a skip.
@@ -222,7 +222,7 @@ Anytime: click the **Spor Vakti** icon in your Applications list or Spotlight (�
 | **Sleep notices** (Uyku uyarıları) | The 23:30 "Get ready for bed" and 23:59 "Bedtime" screens: on / off | On |
 | **Move suggestions** (Hareket önerileri) | On / off; **At the office / At home** and **Just keep moving / Real exercise** | On, office, exercise |
 | **Language** (Dil) | System language / Türkçe / English | System language |
-| **Skip if already up** (Masadan zaten kalktıysan uyarma) | Skip the prompt if you were away for 5+ minutes during the last interval | On |
+| **Skip if already up** (Masadan zaten kalktıysan uyarma) | Skip the prompt if you were away for 10+ minutes during the last interval | On |
 | **Music** (Müzik) | Play music during the session: on / off, volume (10–100%) | On, 80% |
 
 Changes apply as soon as you save; no reinstall needed.
