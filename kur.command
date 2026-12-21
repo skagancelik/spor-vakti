@@ -124,7 +124,7 @@ cat > "$MPLIST" <<PL
 </plist>
 PL
 yukle "$MLABEL" "$MPLIST"
-echo "✅ Kuruldu. Spor uyarıları ayarladığın saatlerde gelir (varsayılan 07:00–23:00, saat başı), uyku uyarıları 23:30 ve 23:59'da."
-echo "   Menü çubuğundaki koşan adam simgesi: sonraki spor, duraklat, ayarlar, rapor."
+echo "✅ Kuruldu. Hareket uyarıları ayarladığın saatlerde gelir (varsayılan 07:00–23:00, saat başı), uyku uyarıları 23:30 ve 23:59'da."
+echo "   Menü çubuğundaki koşan adam simgesi: sonraki hareket, duraklat, ayarlar, rapor."
 echo "   Ayarlar: Uygulamalar listesinde ya da Spotlight'ta \"Spor Vakti\"."
 echo "   Denemek için: deneme.command"
