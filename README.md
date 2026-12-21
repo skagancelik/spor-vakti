@@ -37,8 +37,8 @@ Sana ne yapacağını söylemez. Ama sana sorar: **gerçekten yapıyor musun, yo
 | ![Emin misin](docs/2-emin-misin.png) | **Pas geçmek istersen:** "Emin misin? Bugün 2. pas olacak. Bugün toplam 20 dakika hareketten mahrum kalacaksın." **Evet, pas geç** düğmesine basınca pas kaydedilir. **Harekete başla** her zaman orada; **Geri dön** (ya da `Esc`) soruya döner. |
 | ![Seans](docs/3-seans.png) | **Başlıyorum dersen:** Geri sayım başlar (varsayılan 10 dk), **hareket müziği çalmaya başlar** ve ekranda dakikada bir yeni **hareket önerisi** belirir (sıradaki de yazar). **Sonraki parça** (ya da `N`) ile şarkı değiştirirsin; kendi müziğini dinliyorsan **Müziği kapat** (ya da `K`) uygulamanın müziğini susturur, **Müziği aç** ile geri gelir; süre bitince müzik yavaşça susar. Erken bitirirsen eksik kalan dakikalar da sayılır. **Küçült** (ya da `M`) ile ekran köşede küçük bir sayaca dönüşür: müzik açabilir, bilgisayarı kullanabilirsin; seans sürer, pas sayılmaz. Süre bitince tam ekran geri gelir. |
 | ![Tamamlandı](docs/4-tamamlandi.png) | **Bitince:** Bugün kaçıncı seans olduğu ve toplam hareket süresi. |
-| ![Uyku hazırlığı](docs/5-uyku-hazirlik.png) | **23:30:** "Uyumak için hazırlıklarını yap." (Uyku uyarıları ayarlardan kapatılabilir.) |
-| ![Uyku vakti](docs/6-uyku-vakti.png) | **23:59:** "Uyku vakti." Gece uyarıları yalnızca **Tamam** ile kapanır. |
+| ![Uyku hazırlığı](docs/5-uyku-hazirlik.png) | **Bitişten 30 dk sonra (varsayılan 23:30):** "Uyumak için hazırlıklarını yap." (Uyku uyarıları ayarlardan kapatılabilir.) |
+| ![Uyku vakti](docs/6-uyku-vakti.png) | **Bitişten 1 saat sonra (varsayılan 00:00):** "Uyku vakti." Gece uyarıları yalnızca **Tamam** ile kapanır. |
 
 ### Menü çubuğu
 
@@ -101,10 +101,10 @@ Ya da Finder'da dosyalara çift tıkla:
 
 | Ayar | Seçenekler | Varsayılan |
 |---|---|---|
-| **Hareket saatleri** | Başlangıç ve bitiş saati (5 dk adımlarla). Hareket uyarıları yalnızca bu saatler arasında gelir. | 07:00 – 23:00 |
+| **Hareket saatleri** | Başlangıç ve bitiş saati (5 dk adımlarla). Hareket uyarıları yalnızca bu saatler arasında gelir. Bitişi başlangıçtan önce seçersen ertesi gün sayılır: **09:00 – 01:00** sabah 9'dan gece 1'e kadar demektir (ekranda "ertesi gün" yazar). Gece yarısından sonraki seanslar önceki günün sayılarına eklenir. | 07:00 – 23:00 |
 | **Hareket aralığı** | Kaç saat + kaç dakikada bir (5 dk adımlarla, en az 15 dk). Uyarılar başlangıç saatinden itibaren bu aralıkla tekrar eder: 09:00 ve 1 saat 30 dk → 09:00, 10:30, 12:00… Ekran örnek düzeni ve günde kaç uyarı geleceğini gösterir. | 1 saat |
 | **Hareket süresi** | 1–60 dakika | 10 dk |
-| **Uyku uyarıları** | 23:30 "Uyku hazırlığı" ve 23:59 "Uyku vakti" ekranları: açık / kapalı | Açık |
+| **Uyku uyarıları** | Bitişten 30 dk sonra "Uyku hazırlığı", 1 saat sonra "Uyku vakti" ekranları (bitiş 01:00 ise 01:30 ve 02:00): açık / kapalı | Açık |
 | **Hareket önerileri** | Açık / kapalı; **Ofisteyim / Evdeyim** ve **Hareketsiz kalmayayım / Spor yapayım** | Açık, ofis, spor |
 | **Dil** | Sistem dili / Türkçe / English | Sistem dili |
 | **Masadan zaten kalktıysan uyarma** | Son aralıkta 10 dakikadan uzun bilgisayardan uzaktaysan o uyarıyı atla | Açık |
@@ -159,12 +159,12 @@ It doesn't tell you what to do. It asks: **are you actually doing it, or skippin
 
 ### How it works
 
-- **On your schedule (default: every hour, 07:00–23:00):** a full-screen "Spor vakti." prompt with today's tally (sessions, minutes, skips). The **Ayarlar** (Settings) button in the top-right corner (or `A`) opens the settings right there (hours, interval, length, music); a new session length applies immediately.
+- **On your schedule (default: every hour, 07:00–23:00):** a full-screen "Hareket vakti." (Time to move) prompt with today's tally (sessions, minutes, skips). The **Ayarlar** (Settings) button in the top-right corner (or `A`) opens the settings right there (hours, interval, length, music); a new session length applies immediately.
 - **Not now?** **5 dk ertele** (or `E`), then **Evet, ertele** (Yes, snooze) on the "Are you sure?" screen, snoozes 5 minutes without counting as a skip, and shifts the rest of the day's schedule by 5 minutes too (snooze 14:00 → 14:05, next one at 15:05). Each snooze adds another 5; the next day starts on the hour again.
 - **Skip?** An "Are you sure?" screen shows the cost ("This will be skip #2 today, 20 minutes missed"). Press **Evet, pas geç** (Yes, skip) to record the skip; **Harekete başla** (Start moving) is always there, and **Geri dön** (Go back, or `Esc`) returns to the prompt.
 - **Start?** A countdown (10 minutes by default), **the workout music kicks in**, and a new **move suggestion** appears every minute (with the next one shown). **Sonraki parça** (Next track, or `N`) skips a song; listening to your own music? **Müziği kapat** (Mute music, or `K`) silences the app's music and **Müziği aç** brings it back; the music fades out when time is up. Ending early still counts the missing minutes. **Küçült** (Shrink, or `M`) shrinks it to a small corner timer so you can put on music or use the computer; the session keeps running and is not a skip. It returns to full screen when time is up.
 - **Done:** today's session count and total exercise time.
-- **23:30:** "Get ready for bed." **23:59:** "Bedtime." Night notices close only with **Tamam** (OK), and can be turned off in settings.
+- **30 minutes after the end time** (default 23:30): "Get ready for bed." **1 hour after** (default 00:00): "Bedtime." Night notices close only with **Tamam** (OK), and can be turned off in settings.
 
 ### Menu bar
 
@@ -216,10 +216,10 @@ Anytime: click the **Spor Vakti** icon in your Applications list or Spotlight (�
 
 | Setting | Options | Default |
 |---|---|---|
-| **Workout hours** (Hareket saatleri) | Start and end time, 5-minute steps. Workout prompts only appear in this window. | 07:00 – 23:00 |
+| **Workout hours** (Hareket saatleri) | Start and end time, 5-minute steps. Workout prompts only appear in this window. Pick an end time earlier than the start and it means the next day: **09:00 – 01:00** runs from 9 am to 1 am (the window says "ertesi gün", next day). Sessions after midnight count toward the previous day. | 07:00 – 23:00 |
 | **Interval** (Hareket aralığı) | Hours + minutes, 5-minute steps, at least 15 min. Prompts repeat from the start time: 09:00 and 1 h 30 min → 09:00, 10:30, 12:00… The window previews the schedule and how many prompts you'll get per day. | 1 hour |
 | **Session length** (Hareket süresi) | 1–60 minutes | 10 min |
-| **Sleep notices** (Uyku uyarıları) | The 23:30 "Get ready for bed" and 23:59 "Bedtime" screens: on / off | On |
+| **Sleep notices** (Uyku uyarıları) | "Get ready for bed" 30 minutes and "Bedtime" 1 hour after the end time (01:30 and 02:00 if you end at 01:00): on / off | On |
 | **Move suggestions** (Hareket önerileri) | On / off; **At the office / At home** and **Just keep moving / Real exercise** | On, office, exercise |
 | **Language** (Dil) | System language / Türkçe / English | System language |
 | **Skip if already up** (Masadan zaten kalktıysan uyarma) | Skip the prompt if you were away for 10+ minutes during the last interval | On |

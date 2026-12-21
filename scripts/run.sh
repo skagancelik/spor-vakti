@@ -1,5 +1,5 @@
 #!/bin/bash
-# launchd tarafından 5 dakikada bir ve 23:59'da çağrılır.
+# launchd tarafından 5 dakikada bir çağrılır.
 # Koşulları kontrol eder, uygunsa ilgili ekranı açar.
 # Kullanım: run.sh                         (otomatik, saate göre karar verir)
 #           run.sh --deneme                (koşulsuz, 20 sn'lik kayıtsız spor denemesi)
@@ -56,34 +56,42 @@ if [ "$1" != "--deneme" ]; then
   AWAY_AGO=""
   if [ "$AWAY_REAL" = 1 ]; then AWAY_AGO=0
   elif [ -f "$DATA_DIR/son_uzak" ]; then A=$(tr -dc '0-9' < "$DATA_DIR/son_uzak"); [ -n "$A" ] && AWAY_AGO=$(( NOWS - A )); fi
-  if [ "$START" -ge 1440 ] || [ "$END" -ge 1440 ] || [ "$END" -le "$START" ]; then START=420; END=1380; fi
+  if [ "$START" -ge 1440 ] || [ "$END" -ge 1440 ]; then START=420; END=1380; fi
+  # Bitiş başlangıçtan önceyse ertesi gün sayılır (09:00–01:00 gibi): bitiş = END_EFF (1440'tan büyük olabilir)
+  END_EFF=$END; [ "$END" -le "$START" ] && END_EFF=$(( END + 1440 ))
+  if [ $(( END_EFF - START )) -gt 1380 ]; then START=420; END=1380; END_EFF=1380; fi
+  PREP=$(( END_EFF + 30 ))   # uyku hazırlığı: bitişten 30 dk sonra
+  BED=$(( END_EFF + 60 ))    # uyku vakti: bitişten 1 saat sonra
+  # Gece yarısından sonraki saatler (uyku vaktine kadar) önceki güne aittir
+  DAY=$(date +%Y-%m-%d)
+  if [ "$NOW" -lt "$START" ] && [ $(( NOW + 1440 )) -le "$BED" ]; then
+    NOW=$(( NOW + 1440 )); DAY=$(date -v-1d +%Y-%m-%d)
+  fi
 
   # Erteleme: her "5 dk ertele" o günün düzenini 5 dk kaydırır
   # (14:00 → 14:05 ertelenirse sonraki 15:05'te gelir). Ertesi gün sıfırlanır.
   SHIFT=0
   if [ -f "$DATA_DIR/erteleme" ]; then
     IFS=, read -r SDAY SMIN < "$DATA_DIR/erteleme"
-    if [ "$SDAY" = "$(date +%Y-%m-%d)" ] && [[ "$SMIN" =~ ^[0-9]+$ ]]; then SHIFT=$((10#$SMIN % INTERVAL)); fi
+    if [ "$SDAY" = "$DAY" ] && [[ "$SMIN" =~ ^[0-9]+$ ]]; then SHIFT=$((10#$SMIN % INTERVAL)); fi
   fi
   # Uyarılar başlangıç saatinden itibaren INTERVAL dakikada bir gelir.
   # launchd 5 dakikada bir çağırır; yalnızca spor dakikasındaysak devam et.
   ELAPSED=$(( NOW - START - SHIFT ))
   DELTA=$(( (ELAPSED % INTERVAL + INTERVAL) % INTERVAL ))
 
-  if [ "$SLEEP" = 1 ] && [ "$HOUR" -eq 23 ] && [ "$MIN" -ge 30 ] && [ "$MIN" -lt 35 ]; then
+  if [ "$SLEEP" = 1 ] && [ "$NOW" -ge "$PREP" ] && [ "$NOW" -lt $(( PREP + 5 )) ]; then
     ARGS=(uyku-hazirlik)
-  elif [ "$SLEEP" = 1 ] && [ "$HOUR" -eq 23 ] && [ "$MIN" -ge 59 ]; then
+  elif [ "$SLEEP" = 1 ] && [ "$NOW" -ge "$BED" ] && [ "$NOW" -lt $(( BED + 5 )) ]; then
     ARGS=(uyku)
-  elif [ "$HOUR" -eq 23 ] && [ "$MIN" -ge 59 ]; then
-    karar "sessiz"; exit 0  # 23:59 yalnızca uyku uyarısı içindir
+  elif [ $(( MIN % 5 )) -ne 0 ]; then
+    karar "sessiz"; exit 0  # eski kurulumlardaki 23:59 tetiklemesi: artık kullanılmıyor
   elif [ "$DELTA" -ge 5 ]; then
     karar "sessiz"; exit 0  # spor dakikası değil (sessizce çık, log şişmesin)
   elif [ "$NOW" -lt "$START" ]; then
     karar "atla: başlangıçtan önce"; log "atlandı: spor saatleri dışında (başlangıçtan önce)"; exit 0
-  elif [ "$NOW" -ge $(( END + 5 )) ]; then
+  elif [ "$NOW" -ge $(( END_EFF + 5 )) ]; then
     karar "atla: bitişten sonra"; log "atlandı: spor saatleri dışında (bitişten sonra)"; exit 0
-  elif [ "$SLEEP" = 1 ] && [ "$HOUR" -eq 23 ] && [ "$MIN" -ge 30 ]; then
-    karar "atla: gece uyarısı saati"; log "atlandı: gece uyarısı saati (:$MIN)"; exit 0
   fi
   if [ "${#ARGS[@]}" -eq 0 ] && [ "$AWAY_SKIP" = 1 ] && [ -n "$AWAY_AGO" ] && [ "$AWAY_AGO" -lt $(( INTERVAL * 60 )) ]; then
     karar "atla: masadan zaten kalktın"; log "atlandı: son aralıkta masadan kalktın ($((AWAY_AGO / 60)) dk önce)"; exit 0
