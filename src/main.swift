@@ -4,6 +4,7 @@
 import AppKit
 import AVFoundation
 import CoreAudio
+import CoreMediaIO
 import Foundation
 
 // MARK: - Ayarlar
@@ -274,7 +275,7 @@ if args.first == "rapor" {
     let all = journal.all()
     let cal = Calendar.current
     print(T("\nSPOR VAKTİ — son 7 gün\n", "\nSPOR VAKTI — last 7 days\n"))
-    print(T("Tarih        Seans  Spor   Pas  Mahrum", "Date      Sessions  Exer.  Skip  Missed"))
+    print(T("Tarih        Seans  Hrkt   Pas  Mahrum", "Date      Sessions  Exer.  Skip  Missed"))
     print("──────────   ─────  ─────  ───  ──────")
     var total = DayStats([])
     for back in (0..<7).reversed() {
@@ -294,7 +295,19 @@ if args.first == "rapor" {
 // MARK: - Görüşme / ekran paylaşımı kontrolü
 // Karşı taraf uyarıyı görmesin diye görüşme ya da paylaşım varken hiçbir ekran açılmaz.
 
-/// Mikrofondan ses alan uygulama (Meet, Zoom, Teams… görüşmeleri). Yoksa nil.
+/// Mikrofonu sürekli dinleyen ama görüşme olmayan süreçler ("Hey Siri", dikte, sesli yazma).
+/// Bunlar görüşme sayılırsa uyarı hiç gelmez (CoreSpeech neredeyse her zaman açıktır).
+func isMeetingAudioProcess(_ bundle: String) -> Bool {
+    let b = bundle.lowercased()
+    if b.hasPrefix("com.apple.") {
+        // Apple'ın görüşme uygulamaları sayılır; Siri, dikte, ses tanıma sayılmaz
+        return ["com.apple.facetime", "com.apple.avconferenced", "com.apple.telephonyutilities"].contains { b.hasPrefix($0) }
+    }
+    let notMeeting = ["com.anthropic.claudefordesktop", "com.openai.chat", "com.superwhisper", "com.wisprflow", "ai.wispr"]
+    return !notMeeting.contains { b.hasPrefix($0) }
+}
+
+/// Mikrofondan ses alan görüşme uygulaması (Meet, Zoom, Teams…). Yoksa nil.
 /// Süreç bazında bakar; yalnızca hoparlörden ses çalınması görüşme sayılmaz.
 func microphoneUser() -> String? {
     let sys = AudioObjectID(kAudioObjectSystemObject)
@@ -319,9 +332,48 @@ func microphoneUser() -> String? {
         var name: Unmanaged<CFString>?
         var nsize = UInt32(MemoryLayout<Unmanaged<CFString>?>.size)
         _ = AudioObjectGetPropertyData(p, &bundle, 0, nil, &nsize, &name)
-        return (name?.takeRetainedValue() as String?) ?? "bilinmeyen uygulama"
+        let id = (name?.takeRetainedValue() as String?) ?? "bilinmeyen uygulama"
+        if isMeetingAudioProcess(id) { return id }
     }
     return nil
+}
+
+/// Herhangi bir kamera (yerleşik, harici, sanal) şu an bir uygulama ya da tarayıcı tarafından kullanılıyor mu?
+/// Kamera açıksa görüntülü görüşmedesin demektir.
+func cameraInUse() -> String? {
+    func prop(_ sel: Int) -> CMIOObjectPropertyAddress {
+        CMIOObjectPropertyAddress(mSelector: CMIOObjectPropertySelector(sel),
+                                  mScope: CMIOObjectPropertyScope(kCMIOObjectPropertyScopeGlobal),
+                                  mElement: CMIOObjectPropertyElement(kCMIOObjectPropertyElementMain))
+    }
+    let sys = CMIOObjectID(kCMIOObjectSystemObject)
+    var addr = prop(kCMIOHardwarePropertyDevices)
+    var size: UInt32 = 0, used: UInt32 = 0
+    guard CMIOObjectGetPropertyDataSize(sys, &addr, 0, nil, &size) == 0, size > 0 else { return nil }
+    var ids = [CMIOObjectID](repeating: 0, count: Int(size) / MemoryLayout<CMIOObjectID>.size)
+    guard CMIOObjectGetPropertyData(sys, &addr, 0, nil, size, &used, &ids) == 0 else { return nil }
+    for id in ids {
+        var running = prop(kCMIODevicePropertyDeviceIsRunningSomewhere)
+        var v: UInt32 = 0
+        guard CMIOObjectGetPropertyData(id, &running, 0, nil, UInt32(MemoryLayout<UInt32>.size), &used, &v) == 0, v != 0 else { continue }
+        var nameAddr = prop(kCMIOObjectPropertyName)
+        var name: Unmanaged<CFString>?
+        _ = CMIOObjectGetPropertyData(id, &nameAddr, 0, nil, UInt32(MemoryLayout<Unmanaged<CFString>?>.size), &used, &name)
+        return (name?.takeRetainedValue() as String?) ?? "kamera"
+    }
+    return nil
+}
+
+/// Zoom toplantısı açık mı? Toplantı sırasında Zoom'un "CptHost" (paylaşım) ya da "aomhost" süreci çalışır.
+func zoomMeetingActive() -> Bool {
+    for app in ["CptHost", "aomhost"] {
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: "/usr/bin/pgrep")
+        p.arguments = ["-x", app]
+        p.standardOutput = FileHandle.nullDevice
+        if (try? p.run()) != nil { p.waitUntilExit(); if p.terminationStatus == 0 { return true } }
+    }
+    return false
 }
 
 /// Ekranda bir paylaşım çubuğu/penceresi var mı? (Chrome, Zoom…)
@@ -339,12 +391,16 @@ func sharingWindowVisible() -> Bool {
 
 if args.first == "paylasim-kontrol" {
     print("mikrofonu kullanan: \(microphoneUser() ?? "yok")")
+    print("kamera: \(cameraInUse() ?? "kapalı")")
+    print("zoom toplantısı: \(zoomMeetingActive())")
     print("paylaşım penceresi: \(sharingWindowVisible())")
     exit(0)
 }
 
 if !isTrial && !isSettings && !isMenu && !isNow {
-    if let app = microphoneUser() { print("atlandı: mikrofon kullanımda (\(app))"); exit(0) }
+    if let cam = cameraInUse() { print("atlandı: kamera açık (\(cam))"); exit(0) }
+    if zoomMeetingActive() { print("atlandı: Zoom toplantısı"); exit(0) }
+    if let app = microphoneUser() { print("atlandı: görüşmede, mikrofon kullanımda (\(app))"); exit(0) }
     if sharingWindowVisible() { print("atlandı: ekran paylaşılıyor"); exit(0) }
 }
 
@@ -536,39 +592,6 @@ final class ActionButton: NSButton {
     }
 }
 
-func isYes(_ text: String) -> Bool {
-    ["evet", "yes"].contains(text.trimmingCharacters(in: .whitespacesAndNewlines).lowercased(with: Locale(identifier: "tr_TR")))
-}
-
-/// Enter'a basılınca handler'ı çağıran yazı kutusu
-final class EntryField: NSTextField {
-    var handler: ((String) -> Void)?
-    init(frame: NSRect, fontSize: CGFloat) {
-        super.init(frame: frame)
-        isBezeled = false
-        isBordered = false
-        drawsBackground = false
-        focusRingType = .none
-        alignment = .center
-        textColor = C_WHITE
-        font = NSFont.systemFont(ofSize: fontSize, weight: .semibold)
-        placeholderAttributedString = NSAttributedString(string: T("evet", "yes"), attributes: [
-            .font: NSFont.systemFont(ofSize: fontSize, weight: .regular),
-            .foregroundColor: C_FAINT,
-            .paragraphStyle: { let ps = NSMutableParagraphStyle(); ps.alignment = .center; return ps }()
-        ])
-        target = self
-        action = #selector(fire)
-    }
-    required init?(coder: NSCoder) { fatalError() }
-    var onChange: ((String) -> Void)?
-    @objc func fire() { handler?(stringValue) }
-    override func textDidChange(_ notification: Notification) {
-        super.textDidChange(notification)
-        onChange?(stringValue)
-    }
-}
-
 func label(_ text: String, _ size: CGFloat, _ weight: NSFont.Weight, _ color: NSColor,
            _ frame: NSRect, mono: Bool = false, tracking: CGFloat = 0) -> NSTextField {
     let t = NSTextField(labelWithString: text)
@@ -607,8 +630,6 @@ final class Controller {
     var clocks: [NSTextField] = []
     var fills: [NSView] = []
     var barW: [CGFloat] = []
-    var confirmHints: [NSTextField] = []
-    var passButtons: [ActionButton] = []
     var timer: Timer?
     var deadline: Timer?
     /// Küçültülmüş seansta köşede duran küçük sayaç (müzik açmak vb. için bilgisayar kullanılabilir)
@@ -662,8 +683,6 @@ final class Controller {
             guard let self = self else { return ev }
             // Ayar penceresi açıkken tuşlar ona gitsin
             if self.phase == .settings { return ev }
-            // Onay ekranında yazı kutusu tuşları alabilsin; yalnızca Esc'i yakala
-            if self.phase == .confirm && ev.keyCode != 53 { return ev }
             self.key(ev.keyCode); return nil
         }
         NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown]) { [weak self] ev in
@@ -676,7 +695,7 @@ final class Controller {
     /// Her ekranın içeriğini yeniden kurar
     func render(_ build: (Canvas, Int) -> Void) {
         contents.forEach { $0.removeFromSuperview() }
-        contents = []; clocks = []; fills = []; barW = []; confirmHints = []; passButtons = []
+        contents = []; clocks = []; fills = []; barW = []
         moveNames = []; moveHows = []; moveNexts = []; muteButtons = []; skipButtons = []
         for (i, root) in roots.enumerated() {
             let c = NSView(frame: root.bounds)
@@ -696,7 +715,7 @@ final class Controller {
         let enter = code == 36 || code == 76, esc = code == 53
         switch phase {
         case .prompt:  if enter { startWorkout() } else if esc { askToSkip() }
-                       else if code == 14 { snooze() } else if code == 0 { openSettings() }  // E, A
+                       else if code == 14 { askToSnooze() } else if code == 0 { openSettings() }  // E, A
         case .settings: break
         case .confirm: if esc { showPrompt(first: false) }
         case .workout: if esc { finishWorkout(early: true) } else if code == 46 { minimize() }  // M
@@ -715,7 +734,7 @@ final class Controller {
         let title = n == .prepare ? T("Uyku hazırlığı.", "Wind down.") : T("Uyku vakti.", "Bedtime.")
         let line = n == .prepare ? T("Uyumak için hazırlıklarını yap.", "Start getting ready for bed.") : T("Bilgisayarı kapat, iyi geceler.", "Shut the computer down. Good night.")
         let t = todayStats()
-        let footer = T("Bugün: \(t.sessions) seans · \(t.sportMin) dk spor · \(t.passes) pas", "Today: \(t.sessions) sessions · \(t.sportMin) min exercise · \(t.passes) skipped")
+        let footer = T("Bugün: \(t.sessions) seans · \(t.sportMin) dk hareket · \(t.passes) pas", "Today: \(t.sessions) sessions · \(t.sportMin) min exercise · \(t.passes) skipped")
 
         render { cv, _ in
             let s = cv.s, cy = cv.cy
@@ -744,14 +763,14 @@ final class Controller {
         if today.sessions + today.passes == 0 {
             tally = T("Bugünün ilk seansı.", "First session of the day.")
         } else {
-            tally = T("Bugün: \(today.sessions) seans · \(today.sportMin) dk spor · \(today.passes) pas", "Today: \(today.sessions) sessions · \(today.sportMin) min exercise · \(today.passes) skipped")
+            tally = T("Bugün: \(today.sessions) seans · \(today.sportMin) dk hareket · \(today.passes) pas", "Today: \(today.sessions) sessions · \(today.sportMin) min exercise · \(today.passes) skipped")
         }
 
         render { cv, _ in
             let s = cv.s, cy = cv.cy
             cv.view.addSubview(label(T("SAAT ", "TIME ") + hour + (isTrial ? T("  ·  DENEME", "  ·  TRIAL") : ""), 14 * s, .semibold, C_FAINT,
                                      cv.row(cy + 210 * s, 26 * s), tracking: 3))
-            cv.view.addSubview(label(T("Spor vakti.", "Time to move."), 112 * s, .bold, C_WHITE,
+            cv.view.addSubview(label(T("Hareket vakti.", "Time to move."), 112 * s, .bold, C_WHITE,
                                      cv.row(cy + 64 * s, 140 * s)))
             cv.view.addSubview(label(tally, 22 * s, .regular, C_MUTED,
                                      cv.row(cy + 14 * s, 34 * s)))
@@ -770,7 +789,7 @@ final class Controller {
             let later = ActionButton(T("\(SNOOZE_MIN) dk ertele", "Snooze \(SNOOZE_MIN) min"), primary: false,
                                      frame: NSRect(x: (cv.w - sw) / 2, y: by - sh - 24 * s, width: sw, height: sh),
                                      fontSize: 17 * s)
-            later.handler = { [weak self] in self?.snooze() }
+            later.handler = { [weak self] in self?.askToSnooze() }
             cv.view.addSubview(later)
 
             // Sağ üst köşede, göze batmayan ayar düğmesi
@@ -826,98 +845,78 @@ final class Controller {
         startDeadline()
     }
 
-    // MARK: 1b) Pas onayı — "evet" yazılmadan pas geçilmez
+    // MARK: 1b) Pas / erteleme onayı — "Emin misin?" sorusuna düğmeyle cevap verilir
 
-    func askToSkip() {
+    enum ConfirmKind { case skip, snooze }
+
+    func askToSkip() { askConfirm(.skip) }
+    func askToSnooze() { askConfirm(.snooze) }
+
+    func askConfirm(_ kind: ConfirmKind) {
         guard phase == .prompt else { return }
         phase = .confirm
         let t = todayStats()
         let n = t.passes + 1
         let missed = t.missedMin + SESSION_MIN
-        var field: EntryField?
+        let title: String, line: String, yes: String
+        switch kind {
+        case .skip:
+            title = T("Bugün \(n). pas olacak.", "Skip #\(n) today.")
+            line = T("Bugün toplam \(missed) dakika hareketten mahrum kalacaksın.", "That's \(missed) minutes of movement missed today.")
+            yes = T("Evet, pas geç", "Yes, skip")
+        case .snooze:
+            let next = Journal.timeFmt.string(from: Date().addingTimeInterval(Double(SNOOZE_MIN) * 60))
+            title = T("\(SNOOZE_MIN) dk ertelensin mi?", "Snooze \(SNOOZE_MIN) min?")
+            line = T("Sonraki uyarı: \(next). Bugünkü diğer uyarılar da \(SNOOZE_MIN) dk kayacak.",
+                     "It'll be back at \(next); today's later reminders shift by \(SNOOZE_MIN) min too.")
+            yes = T("Evet, ertele", "Yes, snooze")
+        }
 
-        render { cv, i in
+        render { cv, _ in
             let s = cv.s, cy = cv.cy
-            cv.view.addSubview(label(T("EMİN MİSİN?", "ARE YOU SURE?"), 14 * s, .semibold, C_WARN, cv.row(cy + 230 * s, 26 * s), tracking: 3))
-            cv.view.addSubview(label(T("Bugün \(n). pas olacak.", "Skip #\(n) today."), 84 * s, .bold, C_WHITE, cv.row(cy + 104 * s, 110 * s)))
-            cv.view.addSubview(label(T("Bugün toplam \(missed) dakika spordan mahrum kalacaksın.", "That's \(missed) minutes of exercise missed today."), 28 * s, .medium, C_WARN,
-                                     cv.row(cy + 50 * s, 42 * s)))
-            let hint = label(T("Pas geçmek için  evet  yaz, sonra  Pas geç  düğmesine bas.", "To skip, type  yes  and then press  Skip."), 19 * s, .regular, C_MUTED,
-                             cv.row(cy - 2 * s, 30 * s))
-            cv.view.addSubview(hint)
-            self.confirmHints.append(hint)
+            cv.view.addSubview(label(T("EMİN MİSİN?", "ARE YOU SURE?"), 14 * s, .semibold, C_WARN, cv.row(cy + 200 * s, 26 * s), tracking: 3))
+            cv.view.addSubview(label(title, 84 * s, .bold, C_WHITE, cv.row(cy + 74 * s, 110 * s)))
+            cv.view.addSubview(label(line, 28 * s, .medium, C_WARN, cv.row(cy + 20 * s, 42 * s)))
 
-            let fw = 280 * s, fh = 60 * s
-            let box = NSView(frame: NSRect(x: (cv.w - fw) / 2, y: cy - 90 * s, width: fw, height: fh))
-            box.wantsLayer = true
-            box.layer?.cornerRadius = fh / 2
-            box.layer?.backgroundColor = NSColor(white: 1, alpha: 0.06).cgColor
-            box.layer?.borderWidth = 1
-            box.layer?.borderColor = C_WARN.withAlphaComponent(0.55).cgColor
-            cv.view.addSubview(box)
-            if i == 0 {
-                let fs = 26 * s
-                let f = EntryField(frame: NSRect(x: 20, y: (fh - fs * 1.3) / 2, width: fw - 40, height: fs * 1.3), fontSize: fs)
-                f.handler = { [weak self] text in self?.typedEnter(text) }
-                f.onChange = { [weak self] text in
-                    self?.passButtons.forEach { $0.setActive(isYes(text)) }
-                }
-                box.addSubview(f)
-                field = f
-            }
-
-            // İki net seçenek: hangisine basıldıysa o kaydedilir
+            // İki net seçenek: hangisine basıldıysa o yapılır
             let bw = 260 * s, bh = 60 * s, gap = 22 * s
-            let x0 = (cv.w - (bw * 2 + gap)) / 2, by = cy - 190 * s
-            let pass = ActionButton(T("Pas geç", "Skip"), primary: true,
-                                    frame: NSRect(x: x0, y: by, width: bw, height: bh),
-                                    fontSize: 21 * s, color: C_WARN)
-            pass.handler = { [weak self] in self?.confirmSkip() }
-            pass.setActive(false)
-            self.passButtons.append(pass)
-            let go = ActionButton(T("Spora başla", "Start exercising"), primary: true,
+            let x0 = (cv.w - (bw * 2 + gap)) / 2, by = cy - 90 * s
+            let ok = ActionButton(yes, primary: true,
+                                  frame: NSRect(x: x0, y: by, width: bw, height: bh),
+                                  fontSize: 21 * s, color: C_WARN)
+            ok.handler = { [weak self] in
+                switch kind { case .skip: self?.confirmSkip(); case .snooze: self?.snooze() }
+            }
+            let go = ActionButton(T("Harekete başla", "Start moving"), primary: true,
                                   frame: NSRect(x: x0 + bw + gap, y: by, width: bw, height: bh), fontSize: 21 * s)
             go.handler = { [weak self] in self?.startWorkout() }
-            cv.view.addSubview(pass); cv.view.addSubview(go)
+            cv.view.addSubview(ok); cv.view.addSubview(go)
+
+            let bk = 180 * s, bkh = 46 * s
+            let back = ActionButton(T("Geri dön", "Go back"), primary: false,
+                                    frame: NSRect(x: (cv.w - bk) / 2, y: by - bkh - 24 * s, width: bk, height: bkh),
+                                    fontSize: 16 * s)
+            back.handler = { [weak self] in self?.showPrompt(first: false) }
+            cv.view.addSubview(back)
 
             cv.view.addSubview(label(T("Esc  geri dön", "Esc  go back"), 13 * s, .regular, C_FAINT, cv.row(58, 22), tracking: 1.2))
         }
-        if let f = field { windows.first?.makeFirstResponder(f) }
     }
 
     /// Pas sayılmaz; bu uyarı ve bugünkü sonrakiler SNOOZE_MIN dakika kayar.
     func snooze() {
-        guard phase == .prompt else { return }
+        guard phase == .confirm else { return }
         deadline?.invalidate()
         journal.snooze()
         print("ertelendi: \(SNOOZE_MIN) dk (bugünkü kayma :\(String(format: "%02d", journal.todayShift())))")
         quit()
     }
 
-    /// "Pas geç" yalnızca kutuya "evet" yazıldıktan sonra etkinleşir.
     func confirmSkip() {
-        guard phase == .confirm, passButtons.first?.isEnabled == true else { return }
+        guard phase == .confirm else { return }
         deadline?.invalidate()
         journal.append(.skipped, planned: SESSION_MIN, done: 0, at: triggeredAt)
         quit()
-    }
-
-    /// Kutuda Enter: karar düğmelerle verilir, burada yalnızca yol gösterilir.
-    func typedEnter(_ text: String) {
-        guard phase == .confirm else { return }
-        let message: String
-        if isYes(text) {
-            message = T("Şimdi seç:  Pas geç  ya da  Spora başla.", "Now choose:  Skip  or  Start exercising.")
-        } else {
-            NSSound(named: "Funk")?.play()
-            message = T("Sadece  evet  yazarsan pas geçebilirsin.", "You can only skip by typing  yes.")
-            (windows.first?.firstResponder as? NSTextView)?.string = ""
-            passButtons.forEach { $0.setActive(false) }
-        }
-        for h in confirmHints {
-            let attrs = h.attributedStringValue.attributes(at: 0, effectiveRange: nil)
-            h.attributedStringValue = NSAttributedString(string: message, attributes: attrs)
-        }
     }
 
     // MARK: 2) Seans
@@ -1179,18 +1178,18 @@ final class Controller {
         let n = max(1, t.passes)
         summary(kicker: T("PAS GEÇİLDİ", "SKIPPED"), kickerColor: C_WARN,
                 title: T("Bugün \(n). pas.", "Skip #\(n) today."),
-                line: T("Bugün toplam \(max(t.missedMin, SESSION_MIN)) dakika spordan mahrum kaldın.", "\(max(t.missedMin, SESSION_MIN)) minutes of exercise missed today."),
+                line: T("Bugün toplam \(max(t.missedMin, SESSION_MIN)) dakika hareketten mahrum kaldın.", "\(max(t.missedMin, SESSION_MIN)) minutes of exercise missed today."),
                 lineColor: C_WARN,
-                footer: T("Bugün yapılan: \(t.sessions) seans · \(t.sportMin) dk spor", "Done today: \(t.sessions) sessions · \(t.sportMin) min exercise"))
+                footer: T("Bugün yapılan: \(t.sessions) seans · \(t.sportMin) dk hareket", "Done today: \(t.sessions) sessions · \(t.sportMin) min exercise"))
     }
 
     func showPartial(_ doneMin: Int) {
         let t = todayStats()
         summary(kicker: T("ERKEN BİTTİ", "ENDED EARLY"), kickerColor: C_WARN,
-                title: T("\(doneMin) dk spor.", "\(doneMin) min exercise."),
-                line: T("Bugün toplam \(t.missedMin) dakika spordan mahrum kaldın.", "\(t.missedMin) minutes of exercise missed today."),
+                title: T("\(doneMin) dk hareket.", "\(doneMin) min exercise."),
+                line: T("Bugün toplam \(t.missedMin) dakika hareketten mahrum kaldın.", "\(t.missedMin) minutes of exercise missed today."),
                 lineColor: C_WARN,
-                footer: T("Bugün: \(t.sessions) seans · \(t.sportMin) dk spor · \(t.passes) pas", "Today: \(t.sessions) sessions · \(t.sportMin) min exercise · \(t.passes) skipped"))
+                footer: T("Bugün: \(t.sessions) seans · \(t.sportMin) dk hareket · \(t.passes) pas", "Today: \(t.sessions) sessions · \(t.sportMin) min exercise · \(t.passes) skipped"))
     }
 
     func showDone() {
@@ -1198,10 +1197,10 @@ final class Controller {
         let n = max(1, t.sessions)
         let missed = t.missedMin > 0 ? T(" · \(t.missedMin) dk kaçırıldı", " · \(t.missedMin) min missed") : ""
         let streak = journal.streak()
-        let streakText = streak >= 2 ? T(" · \(streak) gündür her gün spor", " · \(streak)-day streak") : ""
+        let streakText = streak >= 2 ? T(" · \(streak) gündür her gün hareket", " · \(streak)-day streak") : ""
         summary(kicker: T("TAMAMLANDI", "DONE"), kickerColor: C_ACCENT,
                 title: T("Bugün \(n). seans.", "Session #\(n) today."),
-                line: T("Bugün toplam \(max(t.sportMin, SESSION_MIN)) dakika spor yaptın.", "\(max(t.sportMin, SESSION_MIN)) minutes of exercise today."),
+                line: T("Bugün toplam \(max(t.sportMin, SESSION_MIN)) dakika hareket ettin.", "\(max(t.sportMin, SESSION_MIN)) minutes of exercise today."),
                 lineColor: C_ACCENT,
                 footer: T("\(t.passes) pas", "\(t.passes) skipped") + "\(missed)\(streakText)")
     }
@@ -1236,7 +1235,7 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
     let volume = NSSlider(value: 80, minValue: 10, maxValue: 100, target: nil, action: nil)
     let volumeLabel = NSTextField(labelWithString: "")
     let dur = NSPopUpButton(frame: .zero, pullsDown: false)
-    let musicBox = NSButton(checkboxWithTitle: T("Spor boyunca müzik çal", "Play music during exercise"), target: nil, action: nil)
+    let musicBox = NSButton(checkboxWithTitle: T("Hareket boyunca müzik çal", "Play music during exercise"), target: nil, action: nil)
     let musicInfo = NSTextField(labelWithString: "")
     let warn = NSTextField(labelWithString: "")
     let saveBtn = NSButton(title: T("Kaydet", "Save"), target: nil, action: nil)
@@ -1263,7 +1262,7 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
         v.addSubview(text(T("Ayarlar", "Settings"), 24, .bold, C_WHITE, NSRect(x: L, y: H - 62, width: 300, height: 32)))
 
         // Saatler: başlangıç – bitiş
-        v.addSubview(text(T("Spor saatleri", "Exercise hours"), 14, .semibold, C_WHITE, NSRect(x: L, y: H - 112, width: 150, height: 20)))
+        v.addSubview(text(T("Hareket saatleri", "Exercise hours"), 14, .semibold, C_WHITE, NSRect(x: L, y: H - 112, width: 150, height: 20)))
         let hh = (0...23).map { String(format: "%02d", $0) }
         let mm = stride(from: 0, through: 55, by: 5).map { String(format: "%02d", $0) }
         for (p, items) in [(startH, hh), (startM, mm), (endH, hh), (endM, mm)] { p.addItems(withTitles: items) }
@@ -1279,7 +1278,7 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
         for p in [startH, startM, endH, endM] { v.addSubview(p) }
 
         // Aralık: saat + dakika
-        v.addSubview(text(T("Spor aralığı", "Interval"), 14, .semibold, C_WHITE, NSRect(x: L, y: H - 162, width: 150, height: 20)))
+        v.addSubview(text(T("Hareket aralığı", "Interval"), 14, .semibold, C_WHITE, NSRect(x: L, y: H - 162, width: 150, height: 20)))
         hours.addItems(withTitles: (0...6).map { "\($0) " + T("saat", "h") })
         mins.addItems(withTitles: stride(from: 0, through: 55, by: 5).map { "\($0) " + T("dk", "min") })
         hours.frame = NSRect(x: X, y: H - 166, width: 110, height: 26)
@@ -1295,7 +1294,7 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
         v.addSubview(schedule)
 
         // Süre
-        v.addSubview(text(T("Spor süresi", "Session length"), 14, .semibold, C_WHITE, NSRect(x: L, y: H - 240, width: 150, height: 20)))
+        v.addSubview(text(T("Hareket süresi", "Session length"), 14, .semibold, C_WHITE, NSRect(x: L, y: H - 240, width: 150, height: 20)))
         dur.addItems(withTitles: (1...60).map { "\($0) " + T("dk", "min") })
         dur.frame = NSRect(x: X, y: H - 244, width: 110, height: 26)
         dur.selectItem(at: min(60, settings.sessionMin) - 1)
@@ -1417,7 +1416,7 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
         } else if interval < Settings.minInterval {
             msg = T("Aralık en az \(Settings.minInterval) dakika olmalı.", "Interval must be at least \(Settings.minInterval) minutes.")
         } else if duration >= interval {
-            msg = T("Spor süresi aralıktan kısa olmalı.", "Session length must be shorter than the interval.")
+            msg = T("Hareket süresi aralıktan kısa olmalı.", "Session length must be shorter than the interval.")
         }
         warn.stringValue = msg
         saveBtn.isEnabled = msg.isEmpty
@@ -1543,12 +1542,12 @@ final class ReportWindow: NSObject, NSWindowDelegate {
         }
         t(T("Son 7 gün", "Last 7 days"), 24, .bold, C_WHITE, NSRect(x: L, y: H - 62, width: 300, height: 32))
         let streak = journal.streak()
-        t(streak > 0 ? T("\(streak) gündür her gün spor yapıyorsun.", "You've exercised every day for \(streak) days.") : T("Bugün bir seansla yeni bir seri başlat.", "Start a new streak with a session today."),
+        t(streak > 0 ? T("\(streak) gündür her gün hareket ediyorsun.", "You've exercised every day for \(streak) days.") : T("Bugün bir seansla yeni bir seri başlat.", "Start a new streak with a session today."),
           13, .medium, streak > 0 ? C_ACCENT : C_MUTED, NSRect(x: L, y: H - 88, width: W - 2 * L, height: 18))
 
         // Toplamlar
         let cols: [(String, String, NSColor)] = [
-            ("\(total.sessions)", T("seans", "sessions"), C_WHITE), ("\(total.sportMin) \(T("dk", "min"))", T("spor", "exercise"), C_ACCENT),
+            ("\(total.sessions)", T("seans", "sessions"), C_WHITE), ("\(total.sportMin) \(T("dk", "min"))", T("hareket", "exercise"), C_ACCENT),
             ("\(total.passes)", T("pas", "skipped"), C_WARN), ("\(total.missedMin) \(T("dk", "min"))", T("kaçırılan", "missed"), C_WARN)]
         let cw = (W - 2 * L) / CGFloat(cols.count)
         for (i, c) in cols.enumerated() {
@@ -1563,7 +1562,7 @@ final class ReportWindow: NSObject, NSWindowDelegate {
             let m = NSMutableAttributedString()
             let f = NSFont.systemFont(ofSize: 11)
             m.append(NSAttributedString(string: "■ ", attributes: [.foregroundColor: C_ACCENT, .font: f]))
-            m.append(NSAttributedString(string: T("spor dakikası     ", "exercise minutes     "), attributes: [.foregroundColor: C_MUTED, .font: f]))
+            m.append(NSAttributedString(string: T("hareket dakikası     ", "exercise minutes     "), attributes: [.foregroundColor: C_MUTED, .font: f]))
             m.append(NSAttributedString(string: "■ ", attributes: [.foregroundColor: C_WARN, .font: f]))
             m.append(NSAttributedString(string: T("kaçırılan dakika", "missed minutes"), attributes: [.foregroundColor: C_MUTED, .font: f]))
             return m
@@ -1633,14 +1632,14 @@ final class MenuBar: NSObject, NSMenuDelegate {
             let when = Calendar.current.isDateInToday(next)
                 ? (mins <= 0 ? T("şimdi", "now") : mins < 60 ? T("\(mins) dk sonra", "in \(mins) min") : T("\(mins / 60) sa \(mins % 60) dk sonra", "in \(mins / 60) h \(mins % 60) min"))
                 : T("yarın", "tomorrow")
-            add(menu, T("Sonraki spor: ", "Next workout: ") + "\(MenuBar.hm.string(from: next)) · \(when)")
+            add(menu, T("Sonraki hareket: ", "Next break: ") + "\(MenuBar.hm.string(from: next)) · \(when)")
         }
         let t = DayStats(journal.today())
-        add(menu, T("Bugün: \(t.sessions) seans · \(t.sportMin) dk spor · \(t.passes) pas", "Today: \(t.sessions) sessions · \(t.sportMin) min exercise · \(t.passes) skipped"))
+        add(menu, T("Bugün: \(t.sessions) seans · \(t.sportMin) dk hareket · \(t.passes) pas", "Today: \(t.sessions) sessions · \(t.sportMin) min exercise · \(t.passes) skipped"))
         let streak = journal.streak()
-        if streak >= 1 { add(menu, T("Seri: \(streak) gündür her gün spor", "Streak: \(streak) days in a row")) }
+        if streak >= 1 { add(menu, T("Seri: \(streak) gündür her gün hareket", "Streak: \(streak) days in a row")) }
         menu.addItem(.separator())
-        add(menu, T("Şimdi spor yap", "Work out now"), #selector(startNow))
+        add(menu, T("Şimdi hareket et", "Move now"), #selector(startNow))
         if p.paused {
             add(menu, T("Devam et", "Resume"), #selector(doResume))
         } else {
